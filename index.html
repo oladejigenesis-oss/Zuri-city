@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Zuri City</title>
+<link rel="stylesheet" href="zuri/zuri.css">
+</head>
+<body>
+<script>
+(function () {
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  window.ZURI_LITE = ios || /lite/.test(location.hash);
+  var box; function show(msg) { try { if (!box) { box = document.createElement('div'); box.id = 'errbox'; box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a0010;color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;max-height:40vh;overflow:auto;white-space:pre-wrap'; box.onclick = function () { box.remove(); box = null; }; document.body && document.body.appendChild(box); } if (box) box.textContent += msg + '\n'; } catch (e) { /* none */ } }
+  window.addEventListener('error', function (e) { var u = (e.filename || '').split('/').pop(); show('Problem: ' + (e.message || 'error') + (u ? ' (' + u + ':' + (e.lineno || 0) + ')' : '')); });
+  window.addEventListener('unhandledrejection', function (e) { show('Problem: ' + (e.reason && e.reason.message || e.reason)); });
+  window.__zuriErr = show;
+})();
+</script>
+<div id="view"></div>
+
+<div id="loading"><div class="ld"><h1>ZURI CITY</h1><div class="bar"><i id="ldBar"></i></div><p id="ldTxt">Loading the city...</p></div></div>
+
+<div id="start" hidden>
+  <div class="panel">
+    <h1>ZURI <span>CITY</span></h1>
+    <p class="intro">A big open city of sun, shadows, day and night. Ten areas to explore, from Downtown towers to the Beach. Drive, walk, talk to people, follow the yellow line and take on missions. Stay quiet when you must, because the police are always listening.</p>
+    <div class="row"><label>I am a</label><div class="seg" id="gender"><button data-g="girl" class="on" type="button">Girl</button><button data-g="boy" type="button">Boy</button></div></div>
+    <div class="row"><label>Name</label><div class="names" id="names"></div></div>
+    <div class="row"><label>or type</label><input id="nameIn" maxlength="14" placeholder="Type your own name" autocomplete="off"></div>
+    <div class="row"><label>Voice</label><select id="voiceSel"></select><button id="voiceTest" class="mini" type="button">Test</button></div>
+    <div class="row"><label>Skin</label><div class="skins" id="skins"></div></div>
+    <button id="startBtn" class="go" type="button">START GAME</button>
+    <p class="small">Best in Chrome or Edge. On a phone, turn it sideways. </p>
+  </div>
+</div>
+
+<div id="tut" hidden>
+  <div class="panel wide">
+    <h1>HOW TO PLAY</h1>
+    <div class="cols">
+      <div class="col" id="tutPhone"><h2>On Phone</h2><ul><li><b>Joystick</b> (left) to move</li><li><b>Drag</b> the right side to look</li><li><b>SHOOT</b> to shoot</li><li><b>RELOAD</b> to reload</li><li><b>TALK</b> to talk, enter doors and cars</li><li><b>JUMP</b>, <b>RUN</b> and <b>MAP</b> buttons</li></ul></div>
+      <div class="col" id="tutPc"><h2>On Computer</h2><ul><li><b>W A S D</b> to move, <b>Shift</b> to run</li><li><b>Mouse</b> to look (click the game once)</li><li><b>Click</b> to shoot</li><li><b>R</b> to reload</li><li><b>E</b> to talk, enter doors and cars</li><li><b>M</b> for the big map, <b>Space</b> to jump</li></ul></div>
+    </div>
+    <p class="tip">Follow the <b class="y">yellow line</b> on the road. The minimap (bottom left) shows where to go.</p>
+    <button id="tutGo" class="go" type="button">Let's go <span id="tutCount">10</span></button>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="topR"><div id="clock"></div><div id="money"></div><div id="stars"></div></div>
+  <div id="obj"></div>
+  <div id="minimap"><canvas id="mini" width="230" height="230"></canvas><div id="turn"><b id="turnTxt"></b><span id="turnDist"></span></div><div id="area"></div></div>
+  <div id="ammo"></div>
+  <div id="prompt" hidden></div>
+  <div id="stealth" hidden><i></i><span>QUIET</span></div>
+</div>
+<div id="followHint" hidden>FOLLOW THE YELLOW LINE <span>&#9660;</span></div>
+<div id="sub"></div>
+<div id="toasts"></div>
+
+<div id="bigmap" hidden><canvas id="bm"></canvas><div class="legend" id="legend"></div><button id="bmClose" type="button">Close map (M)</button></div>
+<div id="alarm" hidden></div>
+<div id="fail" hidden><div class="msg"><h1>MISSION FAILED</h1><p id="failWhy"></p><button class="go" id="replayBtn" type="button">REPLAY</button></div></div>
+<div id="pass" hidden><div class="msg"><h1>MISSION PASSED</h1><p id="passTxt"></p></div></div>
+<div id="cutbar" hidden><button id="skipCut" type="button">Skip scene</button></div>
+<div id="fade"></div>
+
+<div id="touch" hidden>
+  <div id="lookzone"></div>
+  <div id="joy"><i></i></div>
+  <button id="bShoot" type="button">SHOOT</button><button id="bReload" type="button">RELOAD</button><button id="bJump" type="button">JUMP</button><button id="bRun" type="button">RUN</button><button id="bTalk" type="button">TALK</button><button id="bMap" type="button">MAP</button>
+</div>
+<div id="rotate"><div>Turn your phone sideways<br><small>Zuri City plays in landscape</small></div></div>
+
+<script src="vendor/three.r128.min.js"></script>
+<script src="vendor/three-extras.js"></script>
+<script src="vendor/GLTFLoader.r128.js"></script>
+<script src="vendor/SkeletonUtils.r128.js"></script>
+<script src="gfx.js"></script>
+<script src="people.js"></script>
+<script src="zuri/sfx.js"></script>
+<script src="zuri/voice.js"></script>
+<script src="zuri/world.js"></script>
+<script src="zuri/city.js"></script>
+<script src="zuri/cityset.js"></script>
+<script src="zuri/nav.js"></script>
+<script src="zuri/game.js"></script>
+<script src="zuri/missions.js"></script>
+<script src="zuri/extras.js"></script>
+<script src="zuri/extras2.js"></script>
+<script src="zuri/extras3.js"></script>
+<script src="zuri/extras4.js"></script>
+<script src="zuri/extras5.js"></script>
+<script src="zuri/extras6.js"></script>
+<script src="zuri/extras7.js"></script>
+<script src="zuri/extras8.js"></script>
+<script src="zuri/extras9.js"></script>
+<script src="zuri/extras10.js"></script>
+<script src="zuri/extras11.js"></script>
+<script src="zuri/extras12.js"></script>
+<script src="zuri/extras13.js"></script>
+<script src="zuri/extras14.js"></script>
+<script src="zuri/extras15.js"></script>
+<script src="zuri/extras16.js"></script>
+<script src="zuri/extras17.js"></script>
+<script src="zuri/extras18.js"></script>
+<script src="zuri/extras19.js"></script>
+<script src="zuri/extras20.js"></script>
+<script src="zuri/extras21.js"></script>
+<script src="zuri/extras22.js"></script>
+<script src="zuri/extras23.js"></script>
+</body>
+</html>

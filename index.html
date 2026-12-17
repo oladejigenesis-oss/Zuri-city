@@ -11,7 +11,8 @@
 <script>
 (function () {
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  window.ZURI_LITE = ios || /lite/.test(location.hash);
+  var hd = false; try { hd = localStorage.getItem('zuri_hd') === '1'; } catch (e) { /* none */ }
+  window.ZURI_LITE = (ios || /lite/.test(location.hash)) && !(hd && !/lite/.test(location.hash));
   var box; function show(msg) { try { if (!box) { box = document.createElement('div'); box.id = 'errbox'; box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a0010;color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;max-height:40vh;overflow:auto;white-space:pre-wrap'; box.onclick = function () { box.remove(); box = null; }; document.body && document.body.appendChild(box); } if (box) box.textContent += msg + '\n'; } catch (e) { /* none */ } }
   window.addEventListener('error', function (e) { var u = (e.filename || '').split('/').pop(); show('Problem: ' + (e.message || 'error') + (u ? ' (' + u + ':' + (e.lineno || 0) + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('Problem: ' + (e.reason && e.reason.message || e.reason)); });
@@ -111,5 +112,6 @@
 <script src="zuri/extras21.js"></script>
 <script src="zuri/extras22.js"></script>
 <script src="zuri/extras23.js"></script>
+<script src="zuri/extras24.js"></script>
 </body>
 </html>

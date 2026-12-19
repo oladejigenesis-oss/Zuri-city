@@ -4,7 +4,7 @@
 'use strict';
 if (window.ZURI_LITE) return;
 const T = THREE, { S, P, hyp, clamp } = Z; let on = true; try { on = localStorage.getItem('zuri_realppl') !== '0'; } catch { /* none */ }
-const touch = matchMedia('(pointer:coarse)').matches, MAXN = touch ? 4 : 9, R = { woman: null, man: null, anim: null };
+const touch = matchMedia('(pointer:coarse)').matches, MAXN = touch ? 4 : 14, R = { woman: null, man: null, anim: null };
 let loading = false, clips = null, sweep = 0;
 const SKINS = [[0.62, 0.42, 0.32], [0.5, 0.33, 0.25], [0.72, 0.52, 0.4], [0.42, 0.28, 0.2], [0.56, 0.38, 0.28]];
 const TOPS = [0xc9486b, 0x2f6fd8, 0xf2c14e, 0x2f9a55, 0xe9e9e9, 0x222222, 0xd8342b, 0x7a3fd0, 0x3a6fe0, 0xff7a1a, 0x7a1f2b, 0x1b3a5c, 0xb8860b, 0x6fcf97, 0x8ecae6, 0xe63946, 0x9b5de5, 0xf4a261, 0x2a9d8f, 0xcdb4db, 0xffd166, 0x118ab2, 0xe9c46a, 0x588157, 0xf72585], BOTS = [0x20242c, 0x2b3a5c, 0x6b4a2b, 0xbbbbbb, 0x1f5f3a, 0x3a3a3a, 0x111111, 0x5c4033, 0x264653, 0x9a8c98, 0x355070, 0xe5e5e5, 0xbfa77a, 0x7a1f2b];

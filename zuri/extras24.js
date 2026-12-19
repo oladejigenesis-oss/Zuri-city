@@ -9,7 +9,7 @@ const touch = (navigator.maxTouchPoints || 0) > 0 && matchMedia('(pointer:coarse
 if (touch) {
   const st = document.createElement('style');
   st.textContent = '#bAct{position:fixed;z-index:14;right:calc(190px + env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px));min-width:96px;height:54px;padding:0 14px;border-radius:27px;border:2px solid #ffd400;background:#000c;color:#ffd400;font:800 14px system-ui;letter-spacing:.04em;display:none;touch-action:manipulation}';
-  document.head.appendChild(st);
+  st.textContent += '.__hp{visibility:hidden!important}'; document.head.appendChild(st);
   const b = document.createElement('button'); b.id = 'bAct'; b.type = 'button'; document.body.appendChild(b);
   const act = (e) => { e.preventDefault(); e.stopPropagation(); try { Z.interact(); } catch { /* none */ } };
   b.addEventListener('touchstart', act, { passive: false }); b.addEventListener('click', act);
@@ -17,7 +17,7 @@ if (touch) {
   const scan = () => {
     let found = null;
     document.querySelectorAll('b').forEach((x) => { if (x.textContent === 'E' && x.parentElement && x.parentElement.id !== 'bAct') { x.textContent = 'TAP'; } if (x.textContent === 'TAP') { const p = x.parentElement; if (p && p.offsetParent !== null && p.id !== 'bAct') found = found || p; } });
-    if (found) { const L = label(found.textContent); if (b.textContent !== L) b.textContent = L; if (b.style.display !== 'block') b.style.display = 'block'; } else if (b.style.display !== 'none') b.style.display = 'none';
+    document.querySelectorAll('.__hp').forEach((x) => { if (x !== found) x.classList.remove('__hp'); }); if (found) { found.classList.add('__hp'); const L = label(found.textContent); if (b.textContent !== L) b.textContent = L; if (b.style.display !== 'block') b.style.display = 'block'; } else if (b.style.display !== 'none') b.style.display = 'none';
   };
   let sched = 0; new MutationObserver(() => { if (!sched) sched = setTimeout(() => { sched = 0; scan(); }, 120); }).observe(document.body, { subtree: true, childList: true, characterData: true });
   setInterval(scan, 400);

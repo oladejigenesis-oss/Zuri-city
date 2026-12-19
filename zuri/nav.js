@@ -50,7 +50,7 @@ function findRoute(from, to) {
 function setRoute(from, to) { route = to ? findRoute(from, to) : null; buildRibbon(); return route; }
 function buildRibbon() {
   if (!route) { ribbon.visible = false; beacon.visible = false; return; }
-  const pos = ribbon.geometry.attributes.position, uv = ribbon.geometry.attributes.uv; let n = 0, acc = 0; const w = 0.9, y = 0.1;
+  const pos = ribbon.geometry.attributes.position, uv = ribbon.geometry.attributes.uv; let n = 0, acc = 0; const w = 0.42, y = 0.1;
   for (let i = 1; i < route.pts.length && n < 690; i++) {
     const a = route.pts[i - 1], b = route.pts[i], dx = b.x - a.x, dz = b.z - a.z, L = hyp(dx, dz); if (L < 0.01) continue; const nx = -dz / L * w, nz = dx / L * w, step = 6;
     for (let t0 = 0; t0 < L && n < 690; t0 += step) { const t1 = Math.min(L, t0 + step), f0 = t0 / L, f1 = t1 / L, k = n * 4;

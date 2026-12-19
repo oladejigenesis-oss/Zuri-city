@@ -135,7 +135,7 @@ if ((navigator.maxTouchPoints || 0) > 0 && matchMedia('(pointer:coarse)').matche
 #bReload{right:calc(116px + env(safe-area-inset-right,0px))!important;bottom:calc(30px + env(safe-area-inset-bottom,0px))!important}
 #bTalk{right:calc(196px + env(safe-area-inset-right,0px))!important;bottom:calc(50px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(160deg,#46d27a,#0f5a2c)!important;border-color:#b8f5cf!important}
 #bMap{top:calc(76px + env(safe-area-inset-top,0px))!important;right:calc(14px + env(safe-area-inset-right,0px))!important;width:48px!important;height:48px!important}
-#joy{left:calc(178px + env(safe-area-inset-left,0px))!important;bottom:calc(46px + env(safe-area-inset-bottom,0px))!important;width:132px!important;height:132px!important;background:radial-gradient(circle,#ffffff14,#00000066)!important;border:2px solid #ffffff55!important;box-shadow:0 6px 20px #0008}
+#joy{left:calc(24px + env(safe-area-inset-left,0px))!important;bottom:calc(40px + env(safe-area-inset-bottom,0px))!important;width:132px!important;height:132px!important;background:radial-gradient(circle,#ffffff14,#00000066)!important;border:2px solid #ffffff55!important;box-shadow:0 6px 20px #0008}
 #joy i{width:56px!important;height:56px!important;background:radial-gradient(circle at 35% 30%,#ffffffcc,#ffffff55)!important;box-shadow:0 3px 10px #0007}
 #bAct{background:linear-gradient(160deg,#ffe45c,#d49a00)!important;color:#1a1400!important;border:2px solid #fff3b0!important;box-shadow:0 6px 18px #000a}`;
   document.head.appendChild(st);

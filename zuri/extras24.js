@@ -62,9 +62,10 @@ Z.update = (dt) => {
 try {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios) {
-    const hd = localStorage.getItem('zuri_hd') === '1', sb = document.getElementById('startBtn');
-    if (sb) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mini'; bt.style.cssText = 'display:block;width:100%;margin-top:10px'; bt.textContent = hd ? 'Graphics: HD people and cars (tap to go back to Light)' : 'Graphics: Light (tap to try HD people and cars)'; bt.onclick = () => { try { localStorage.setItem('zuri_hd', hd ? '0' : '1'); } catch { /* none */ } location.hash = ''; location.reload(); }; sb.parentNode.insertBefore(bt, sb); const n = document.createElement('p'); n.className = 'small'; n.textContent = 'HD uses a lot of memory. If the page crashes or reloads, open the link with #lite at the end to go back to Light.'; sb.parentNode.insertBefore(n, sb); }
+    const hd = !!window.ZURI_MID, sb = document.getElementById('startBtn');
+    if (sb) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mini'; bt.style.cssText = 'display:block;width:100%;margin-top:10px'; bt.textContent = hd ? 'Graphics: Realistic people and cars ON (tap to go back to Light)' : 'Graphics: Light (tap to try realistic people and cars)'; bt.onclick = () => { try { localStorage.setItem('zuri_hd', hd ? '0' : '1'); } catch { /* none */ } location.hash = ''; location.reload(); }; sb.parentNode.insertBefore(bt, sb); const n = document.createElement('p'); n.className = 'small'; n.textContent = 'Realistic mode uses more memory. If your phone crashes, the game switches itself back to Light the next time you open it.'; sb.parentNode.insertBefore(n, sb); }
   }
 } catch { /* none */ }
+if (window.ZURI_CRASHED) setTimeout(() => Z.toast('The realistic mode crashed your phone, so I switched back to Light.', 'warn'), 3000);
 window.__extras24 = { audio };
 })();

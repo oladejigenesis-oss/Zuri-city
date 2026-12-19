@@ -2,7 +2,7 @@
 // A detailed copy is used for the car you drive and cars near you, a light copy for the rest.
 (() => {
 'use strict';
-if (window.ZURI_LITE) return;
+if (window.ZURI_LITE && !window.ZURI_MID) return;
 const T = THREE, { S, P, hyp } = Z; let on = true; try { on = localStorage.getItem('zuri_realcar') !== '0'; } catch { /* none */ }
 const M = {}; let loading = false, sweep = 0;
 const SC = 0.99;
@@ -22,7 +22,7 @@ const prev = Z.update;
 Z.update = (dt) => {
   prev && prev(dt); if (S.mode === 'start' || !on) return; if (!loading) load(); if (!M.lite || !M.hero) return; sweep -= dt; if (sweep > 0) return; sweep = 0.5; let budget = 5, hero = 0;
   const list = cars().filter((c) => c && c.m).map((c) => [c, hyp(c.x - P.x, c.z - P.z)]).sort((a, b) => a[1] - b[1]);
-  for (const [c, d] of list) { if (d > 75 && c !== S.inCar) { if (c.__lod && c.m.userData.real) { c.m.remove(c.m.userData.real); c.m.userData.real = null; (c.m.userData.boxes || []).forEach((o) => { o.visible = true; }); c.__lod = null; } continue; } const want = (c === S.inCar || (hero < (matchMedia('(pointer:coarse)').matches ? 1 : 3) && d < 22)) ? 'hero' : 'lite'; if (want === 'hero') hero++; if (c.__lod !== want && budget > 0) { upgrade(c, want); budget--; } }
+  for (const [c, d] of list) { if (d > (window.ZURI_MID ? 26 : 75) && c !== S.inCar) { if (c.__lod && c.m.userData.real) { c.m.remove(c.m.userData.real); c.m.userData.real = null; (c.m.userData.boxes || []).forEach((o) => { o.visible = true; }); c.__lod = null; } continue; } const want = (c === S.inCar || (hero < ((window.ZURI_MID ? 0 : matchMedia('(pointer:coarse)').matches ? 1 : 3)) && d < 22)) ? 'hero' : 'lite'; if (want === 'hero') hero++; if (c.__lod !== want && budget > 0) { upgrade(c, want); budget--; } }
 };
 Z.realCar = { get ready() { return !!(M.lite && M.hero); }, upgrade };
 window.__extras10 = { M, cars };

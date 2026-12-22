@@ -17,6 +17,7 @@ const IN = {
   station: ['Police inside. Walk slowly. Hands where they can see them.', 'Do not look nervous. Be natural.', 'This is the last place I want to be.'],
   hotel: ['Fancy place. Look at that chandelier.', 'Keep it quiet, the receptionist is watching.', 'Nice. I could stay here one week.'],
   office: ['Everyone is typing like their life depends on it.', 'Keep walking. We belong here.', 'Look busy.'],
+  home: ['Home sweet home. Finally.', 'Take your shoes off. Lucia just cleaned.', 'I could sleep for a week.'],
   flat: ['Someone lives here. Be respectful.', 'Careful with the furniture.', 'Cosy place, actually.']
 };
 const OUT = ['This is the place. Ready?', 'Okay. Stay close and follow my lead.', 'Let me check around first.', 'Eyes open. You never know who is inside.', 'Right. In and out. Quick.'];
@@ -28,15 +29,16 @@ async function arrive(G) {
   clearInterval(sweep); Z.cam.yaw = y0; if (S.interior) Z.frozen = false; busy = false;
 }
 async function outside(d) { const a = me(), b = other(); if (Math.random() < 0.5) { await say(a, pick(OUT)); await say(b, pick(['Always ready.', 'Lead the way.', 'Let us be quick.', 'I will watch your back.'])); } else { await say(b, pick(OUT)); await say(a, pick(['Understood.', 'Right behind you.', 'Let us go.'])); } }
-const prev = Z.update; let dT = 0;
+const prev = Z.update; let dT = 0, busyT = 0;
 Z.update = (dt) => {
   prev && prev(dt);
   try {
     if (S.mode !== 'play') return;
-    const e = window.__extras14, G = e && e.G;
+    const e = window.__extras14, G14 = e && e.G, h21 = window.__extras21 && window.__extras21.H; const G = S.interior ? (G14 || (h21 ? (h21.__g = h21.__g || { kind: 'home' }) : null)) : null;
     if (S.interior && G && G !== lastG) { lastG = G; inT = 0; } if (!S.interior) lastG = null;
-    if (S.interior && G && G === lastG && !busy && !G.__act) { inT += dt; if (inT > 1.2 && !Z.frozen) { G.__act = 1; arrive(G); } }
-    dT -= dt; if (dT <= 0) { dT = 1; if (!S.interior && !S.inCar && !Z.frozen && !busy) { for (const d of (Z.city.doors || [])) { if (d.x == null || /^hut/.test(d.id)) continue; if (hyp(d.x - P.x, d.z - P.z) < 6 && Date.now() - (seen[d.id] || 0) > 150000) { seen[d.id] = Date.now(); busy = true; outside(d).then(() => { busy = false; }); break; } } } }
+    if (S.interior && G && G === lastG && !busy && !G.__act) { inT += dt; if (inT > 0.8 && !Z.frozen) { G.__act = 1; arrive(G).catch(() => { busy = false; }); } }
+    if (busy) { busyT += dt; if (busyT > 30) { busy = false; busyT = 0; Z.frozen = false; } } else busyT = 0;
+    dT -= dt; if (dT <= 0) { dT = 1; if (!S.interior && !S.inCar && !Z.frozen && !busy) { for (const d of (Z.city.doors || [])) { if (d.x == null || /^hut/.test(d.id)) continue; if (hyp(d.x - P.x, d.z - P.z) < 6 && Date.now() - (seen[d.id] || 0) > 150000) { seen[d.id] = Date.now(); busy = true; outside(d).then(() => { busy = false; }, () => { busy = false; }); break; } } } }
   } catch { /* keep playing */ }
 };
 window.__extras28 = { arrive };

@@ -1,0 +1,59 @@
+// ZURI CITY extras 29: everyone speaks plain English, the pause and settings menu, saving and continuing, no turn-by-turn text.
+(() => {
+'use strict';
+const { S, P } = Z;
+/* ---------- plain English (no Pidgin) ---------- */
+const MAP = [[/abeg,?\s*wetin you dey find\??/gi, 'What are you looking for?'], [/wetin/gi, 'what'], [/god abeg/gi, 'God help me'], [/\babeg\b,?/gi, 'please'], [/\boga\b/gi, 'sir'], [/i dey wait for you/gi, 'I am waiting for you'], [/we dey push/gi, 'we keep pushing'], [/you dey look us\??/gi, 'Are you looking at us?'], [/\bdey\b/gi, 'is'], [/no waste time/gi, 'do not waste time'], [/now now/gi, 'right now'], [/\bhow far\b/gi, 'how are you'], [/\bwahala\b/gi, 'trouble'], [/\bchop\b/gi, 'eat'], [/i get something/gi, 'I have something'], [/,?\s*abi\?/gi, ', right?'], [/\bomo\b/gi, 'wow'], [/\bchai\b/gi, 'oh no'], [/\bewo\b/gi, 'oh no'], [/\bsha\b/gi, 'anyway'], [/\bwey\b/gi, 'that'], [/\bsef\b/gi, 'even'], [/\bjare\b|\bkuku\b/gi, ''], [/\bshey\b/gi, 'do'], [/\bsay you fine\b/gi, 'that you are so great'], [/\bthink say\b/gi, 'think that'], [/\buna\b/gi, 'you all']];
+const clean = (t) => { if (!t || typeof t !== 'string') return t; let r = t; for (const [a, b] of MAP) r = r.replace(a, b); return r.replace(/\s{2,}/g, ' ').replace(/\s+([,.!?])/g, '$1').replace(/^[,\s]+/, '').replace(/^([a-z])/, (m) => m.toUpperCase()); };
+const say = Z.say; Z.say = function (v, t, a, n) { const args = Array.from(arguments); args[1] = clean(t); return say.apply(this, args); };
+const toast = Z.toast; if (toast) Z.toast = function (t, k) { const args = Array.from(arguments); args[0] = clean(t); return toast.apply(this, args); };
+window.__clean = clean;
+
+/* ---------- no turn-by-turn text, thinner road line ---------- */
+const st = document.createElement('style'); st.textContent = '#turn{display:none!important}'; document.head.appendChild(st);
+
+/* ---------- settings ---------- */
+let cfg = { voice: 1, subs: 1, q: 2 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem('zuri_set') || '{}')); } catch { /* none */ }
+const saveCfg = () => { try { localStorage.setItem('zuri_set', JSON.stringify(cfg)); } catch { /* none */ } };
+try { if ('speechSynthesis' in window) { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { try { u.volume = Math.min(1, (u.volume == null ? 1 : u.volume) * cfg.voice); } catch { /* none */ } if (cfg.voice > 0.02) sp(u); }; } } catch { /* none */ }
+const subStyle = document.createElement('style'); document.head.appendChild(subStyle);
+const apply = () => {
+  subStyle.textContent = cfg.subs ? '' : '#sub{display:none!important}';
+  try { const dpr = window.devicePixelRatio || 1; const r = window.ZURI_LITE ? 1 : [0.75, 1, Math.min(dpr, 2)][cfg.q]; Z.renderer.setPixelRatio(r); Z.renderer.setSize(innerWidth, innerHeight); window.dispatchEvent(new Event('resize')); } catch { /* none */ }
+};
+setTimeout(apply, 1500);
+const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.65);font:15px system-ui;color:#fff';
+box.innerHTML = '<div style="width:min(420px,94vw);max-height:92vh;overflow:auto;background:#12161f;border:1px solid #2d3a55;border-radius:18px;padding:16px"><div style="font:800 22px system-ui;margin-bottom:10px">Paused</div><div id="pz"></div></div>';
+document.body.appendChild(box); let open = false, wasFrozen = false;
+function draw() {
+  const el = box.querySelector('#pz'); const btn = 'width:100%;margin:5px 0;padding:12px;border:0;border-radius:12px;color:#fff;font:700 15px system-ui;';
+  el.innerHTML = '<button id="pr" style="' + btn + 'background:#2f9e44">Resume</button>'
+    + '<div style="margin:10px 0 2px">Voice volume</div><input id="pv" type="range" min="0" max="1" step="0.05" value="' + cfg.voice + '" style="width:100%">'
+    + '<div style="margin:10px 0 4px">Subtitles</div><button id="ps" style="' + btn + 'background:#2a3246">' + (cfg.subs ? 'On (tap to turn off)' : 'Off (tap to turn on)') + '</button>'
+    + (window.ZURI_LITE ? '' : '<div style="margin:10px 0 4px">Graphics quality</div><div style="display:flex;gap:6px">' + ['Low', 'Medium', 'High'].map((n, i) => '<button data-q="' + i + '" style="flex:1;padding:11px;border:0;border-radius:10px;color:#fff;background:' + (cfg.q === i ? '#c8102e' : '#2a3246') + ';font:700 14px system-ui">' + n + '</button>').join('') + '</div>')
+    + '<button id="psv" style="' + btn + 'background:#2a3246;margin-top:12px">Save game now</button><button id="pre" style="' + btn + 'background:#5a1a22">Start over (erase my saved game)</button>'
+    + '<div style="margin-top:10px;color:#9fb0c8;font-size:13px;line-height:1.5">Keys: W A S D move, Shift run, E talk and enter, F shoot, Q punch, M map, Esc pause. On a phone use the on-screen buttons.</div>';
+  el.querySelector('#pr').onclick = close; el.querySelector('#pv').oninput = (e) => { cfg.voice = +e.target.value; saveCfg(); }; el.querySelector('#ps').onclick = () => { cfg.subs = cfg.subs ? 0 : 1; saveCfg(); apply(); draw(); };
+  el.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { cfg.q = +b.dataset.q; saveCfg(); apply(); draw(); }; });
+  el.querySelector('#psv').onclick = () => { save(true); }; el.querySelector('#pre').onclick = () => { try { ['zuri_save', 'zuri_camp', 'zuri_bond', 'zuri_contacts', 'zuri_outfits'].forEach((k) => localStorage.removeItem(k)); } catch { /* none */ } location.reload(); };
+}
+function openMenu() { if (open || S.mode !== 'play') return; open = true; wasFrozen = !!Z.frozen; Z.frozen = true; draw(); box.style.display = 'grid'; try { document.exitPointerLock && document.exitPointerLock(); } catch { /* none */ } }
+function close() { open = false; box.style.display = 'none'; Z.frozen = wasFrozen; }
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (open) close(); else openMenu(); } });
+if ((navigator.maxTouchPoints || 0) > 0) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '\u23F8'; b.style.cssText = 'position:fixed;z-index:14;top:calc(10px + env(safe-area-inset-top,0px));right:calc(120px + env(safe-area-inset-right,0px));width:40px;height:40px;border-radius:50%;border:1.5px solid #ffffff55;background:#0009;color:#fff;font-size:18px'; b.onclick = openMenu; document.body.appendChild(b); setInterval(() => { b.style.display = S.mode === 'play' ? 'block' : 'none'; }, 800); }
+
+/* ---------- save and continue ---------- */
+function save(msg) { try { if (S.mode !== 'play' || S.interior) { if (msg) Z.toast('You can save outside buildings.', 'warn'); return; } localStorage.setItem('zuri_save', JSON.stringify({ money: S.money, hp: S.hp, hour: S.hour, x: P.x, z: P.z, name: S.name })); if (msg) Z.toast('Game saved.', 'good'); } catch { /* none */ } }
+let cont = false, applied = false, sT = 0;
+try { const raw = localStorage.getItem('zuri_save'); const sb = document.getElementById('startBtn'); if (raw && sb) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.style.cssText = 'display:block;width:100%;margin-top:10px;background:#1c4d2a'; b.textContent = 'Continue my saved game'; b.onclick = () => { cont = true; sb.click(); }; sb.parentNode.insertBefore(b, sb); } } catch { /* none */ }
+const prev = Z.update;
+Z.update = (dt) => {
+  prev && prev(dt);
+  try {
+    if (S.mode !== 'play') return;
+    if (cont && !applied) { applied = true; const d = JSON.parse(localStorage.getItem('zuri_save') || 'null'); if (d) { S.money = d.money; S.hp = d.hp; S.hour = d.hour; if (!Z.blocked(d.x, d.z, 0.5)) Z.teleport(d.x, d.z, P.yaw); Z.toast('Welcome back.', 'good'); } }
+    sT += dt; if (sT > 15) { sT = 0; save(false); }
+  } catch { /* keep playing */ }
+};
+window.__extras29 = { clean, openMenu, save };
+})();

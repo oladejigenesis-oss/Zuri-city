@@ -298,6 +298,7 @@ function setup(renderer, scene, camera) {
     stars.material.opacity = nightF * 0.95; stars.position.set(camera.position.x, 0, camera.position.z);
     clouds.forEach((c) => { c.s.position.x += c.sp * dt; if (c.s.position.x > 1000) c.s.position.x = -1000; c.m.opacity = 0.75 * (0.25 + 0.75 * (1 - nightF)); c.m.color.copy(fogC).lerp(new T.Color(1, 1, 1), 0.5 * dayF); });
     sky.position.set(camera.position.x, 0, camera.position.z);
+    if (api.post) { try { api.post({ sun, hemi, moon, grade, clouds, su, sky, scene, camera, fogC, nightF, dayF, duskF, dt }); } catch (e) { /* weather is optional */ } }
   };
   api.render = () => {
     if (api.quality === 'high') { renderer.toneMapping = T.NoToneMapping; renderer.outputEncoding = T.LinearEncoding; composer.render(); }

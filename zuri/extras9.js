@@ -4,7 +4,7 @@
 'use strict';
 if (window.ZURI_LITE) return;
 const T = THREE, { S, P } = Z; const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } };
-let opt = { refl: ls('zuri_refl', '1') === '1', wet: ls('zuri_wet', 'always'), neon: ls('zuri_neon', '1') === '1' };
+let opt = { refl: ls('zuri_refl', '1') === '1', wet: ls('zuri_wet', 'rain'), neon: ls('zuri_neon', '1') === '1' };
 const save = () => { try { localStorage.setItem('zuri_refl', opt.refl ? '1' : '0'); localStorage.setItem('zuri_wet', opt.wet); localStorage.setItem('zuri_neon', opt.neon ? '1' : '0'); } catch { /* none */ } };
 const touch = matchMedia('(pointer:coarse)').matches;
 let rt = null, vcam = null, texMat = new T.Matrix4(), roads = [], wet = 0, plane = 0.03, env = null, pm = null, envKey = '', skip = 0, slow = 0, off = false;
@@ -79,7 +79,7 @@ Z.update = (dt) => {
   if (!ready) { ready = true; findRoads(); envUpdate(true); try { buildNeon(); } catch { /* none */ } (Z.city.signs || []).forEach((s) => { if (s.material && s.material.emissiveMap) signs.push(s.material); }); }
   const night = clamp01((((S.hour || 12) > 18 || (S.hour || 12) < 6) ? 1 : Math.max(0, 1 - Math.abs(((S.hour || 12) - 18.5)) / 1.5) * 1) + 0);
   neons.forEach((m) => { m.emissiveIntensity = opt.neon ? 0.7 + night * 2.3 : 0.5; }); signs.forEach((m) => { m.emissiveIntensity = 1; m.emissive.setScalar(0.55 + (opt.neon ? night * 0.9 : 0)); });
-  let rk = 0; try { rk = S.interior ? 0 : window.__extras.rainTarget(); } catch { /* none */ } const tgt = S.interior ? 0 : opt.wet === 'always' ? 0.9 : opt.wet === 'rain' ? Math.min(1, rk * 1.5) : 0; wet += (tgt - wet) * Math.min(1, dt * 0.25); U.wet.value = opt.refl ? wet : 0; U.time.value = t0;
+  let rk = 0; try { rk = S.interior ? 0 : (window.__weather ? window.__weather.wetness() / 1.5 : window.__extras.rainTarget()); } catch { /* none */ } const tgt = S.interior ? 0 : opt.wet === 'always' ? 0.9 : opt.wet === 'rain' ? Math.min(1, rk * 1.5) : 0; wet += (tgt - wet) * Math.min(1, dt * 0.25); U.wet.value = opt.refl ? wet : 0; U.time.value = t0;
   envUpdate(false); if (carsDirty) { carsDirty = false; cars().forEach((c) => { const g = c && (c.m || c.g || c.mesh || c); if (g && g.userData) g.userData.__shine = 0; [].concat(g).forEach((x) => x && x.traverse && x.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m && m.userData) m.userData.shine = 0; }); })); }); } refreshCars();
   if (opt.refl && !off && wet > 0.03 && !S.interior && roads.length) { skip = (skip + 1) % (touch ? 2 : 1); if (!skip) { const a = performance.now(); reflect(); const ms = performance.now() - a; slow = ms > 14 ? slow + dt : Math.max(0, slow - dt); if (slow > 4) { off = true; opt.refl = false; U.wet.value = 0; Z.toast('Wet road reflections turned off to keep the game smooth. Turn on again in Phone > Photoreal.', 'warn'); } } }
 };

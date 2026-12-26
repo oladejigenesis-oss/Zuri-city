@@ -51,10 +51,10 @@ addEventListener('keydown', (e) => { if (!S.inCar || S.mode !== 'play' || e.targ
 let wasCar = false;
 
 /* ------------------------------------------------ rain */
-const N = 1400, pos = new Float32Array(N * 6), drops = []; for (let i = 0; i < N; i++) drops.push([Math.random() * 60 - 30, Math.random() * 22, Math.random() * 60 - 30]);
+const N = window.ZURI_LITE ? 600 : 1400, pos = new Float32Array(N * 6), drops = []; for (let i = 0; i < N; i++) drops.push([Math.random() * 60 - 30, Math.random() * 22, Math.random() * 60 - 30]);
 const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(pos, 3)); const rm = new T.LineBasicMaterial({ color: 0xb8cfff, transparent: true, opacity: 0, depthWrite: false, fog: false });
 const rain = new T.LineSegments(rg, rm); rain.frustumCulled = false; rain.renderOrder = 5; let rainK = 0, hiss = false, rainAdded = false;
-const rainTarget = () => { const t = (S.time || 0) / 170; return clamp((Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.9 - 0.2, 0, 1); };
+const rainTarget = () => { if (window.__weather) return window.__weather.rainTarget(); const t = (S.time || 0) / 170; return clamp((Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.9 - 0.2, 0, 1); };
 function updateRain(dt) {
   if (!rainAdded && Z.scene) { Z.scene.add(rain); rainAdded = true; }
   const tgt = S.interior ? 0 : rainTarget(); rainK += (tgt - rainK) * Math.min(1, dt * 0.4); rain.visible = rainK > 0.04; rm.opacity = rainK * 0.45;

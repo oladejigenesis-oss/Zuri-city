@@ -256,5 +256,7 @@ async function boot(onProgress) {
 Zs.boot = boot; Zs.groundY = () => groundY; Zs.setGroundY = (y) => { groundY = y; }; Zs.setWorld = (w) => { world = w; Zs.world = w; }; Zs.getWorld = () => world; Zs.cityWorld = () => ({ boxes: city.boxes.concat(parked.filter((c) => c.box).map((c) => c.box)), circles: city.circles });
 Zs.setCops = (c) => { cops = c; }; Zs.getCops = () => cops; Zs.npcs = () => npcs; Zs.traffic = () => traffic; Zs.parked = () => parked;
 Zs.person = person; Zs.carObj = carObj; Zs.setCar = setCar;
+// one simulation step without drawing (used by the automatic tests)
+Zs.step = (dt) => { updateTraffic(dt); updateNpcs(dt); Zs.update && Zs.update(dt); };
 return Zs;
 })();

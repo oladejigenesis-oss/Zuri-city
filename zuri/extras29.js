@@ -33,6 +33,7 @@ function draw() {
     + (window.ZURI_LITE ? '' : '<div style="margin:10px 0 4px">Graphics quality</div><div style="display:flex;gap:6px">' + ['Low', 'Medium', 'High'].map((n, i) => '<button data-q="' + i + '" style="flex:1;padding:11px;border:0;border-radius:10px;color:#fff;background:' + (cfg.q === i ? '#c8102e' : '#2a3246') + ';font:700 14px system-ui">' + n + '</button>').join('') + '</div>')
     + '<button id="psv" style="' + btn + 'background:#2a3246;margin-top:12px">Save game now</button><button id="pre" style="' + btn + 'background:#5a1a22">Start over (erase my saved game)</button>'
     + '<div style="margin-top:10px;color:#9fb0c8;font-size:13px;line-height:1.5">Keys: W A S D move, Shift run, E talk and enter, F shoot, Q punch, M map, Esc pause. On a phone use the on-screen buttons.</div>';
+  try { (window.__menuAdd || []).forEach((f) => f(el, draw, btn)); } catch { /* none */ }
   el.querySelector('#pr').onclick = close; el.querySelector('#pv').oninput = (e) => { cfg.voice = +e.target.value; saveCfg(); }; el.querySelector('#ps').onclick = () => { cfg.subs = cfg.subs ? 0 : 1; saveCfg(); apply(); draw(); };
   el.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { cfg.q = +b.dataset.q; saveCfg(); apply(); draw(); }; });
   el.querySelector('#psv').onclick = () => { save(true); }; el.querySelector('#pre').onclick = () => { try { ['zuri_save', 'zuri_camp', 'zuri_bond', 'zuri_contacts', 'zuri_outfits'].forEach((k) => localStorage.removeItem(k)); } catch { /* none */ } location.reload(); };
@@ -45,7 +46,7 @@ if ((navigator.maxTouchPoints || 0) > 0) { const b = document.createElement('but
 /* ---------- save and continue ---------- */
 function save(msg) { try { if (S.mode !== 'play' || S.interior) { if (msg) Z.toast('You can save outside buildings.', 'warn'); return; } localStorage.setItem('zuri_save', JSON.stringify({ money: S.money, hp: S.hp, hour: S.hour, x: P.x, z: P.z, name: S.name })); if (msg) Z.toast('Game saved.', 'good'); } catch { /* none */ } }
 let cont = false, applied = false, sT = 0;
-try { const raw = localStorage.getItem('zuri_save'); const sb = document.getElementById('startBtn'); if (raw && sb) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.style.cssText = 'display:block;width:100%;margin-top:10px;background:#1c4d2a'; b.textContent = 'Continue my saved game'; b.onclick = () => { cont = true; sb.click(); }; sb.parentNode.insertBefore(b, sb); } } catch { /* none */ }
+try { const raw = localStorage.getItem('zuri_save'); const sb = document.getElementById('startBtn'); if (raw && sb) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.style.cssText = 'display:block;width:100%;margin-top:10px;background:#1c4d2a'; b.textContent = 'Continue my saved game'; b.onclick = () => { cont = true; window.__zuriCont = true; sb.click(); }; sb.parentNode.insertBefore(b, sb); } } catch { /* none */ }
 const prev = Z.update;
 Z.update = (dt) => {
   prev && prev(dt);

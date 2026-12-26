@@ -92,7 +92,7 @@ function make(o) {
   const u = { legL: new T.Object3D(), legR: new T.Object3D(), armL: new T.Object3D(), armR: new T.Object3D(), belly: new T.Object3D(), head: new T.Object3D(), isVRM: true, talk: 0, mood: 0, speed: 0, pose: 'stand', pray: false, armed: false, aim: 0, base };
   u.hairMat = { color: { set(hex) { u._grey = hex === 0xcfcfcf; setHair(hex, u._grey); return { convertSRGBToLinear() {} }; } } };
   u.setHair = setHair; u.tintSkin = tintSkin; u.tintTop = u.setTop = (hex) => tintCloth(mats.top, hex, 1.5); u.tintBottom = u.setBottom = (hex) => tintCloth(mats.bottom, hex, 1.3);
-  u.belly.scale.setScalar(0.001); u.inner = inner;
+  u.belly.scale.setScalar(0.001); u.inner = inner; u.mats = mats; u.B = B;
   const sc = o.scale || 1; // sizes: baby 0.55 (0.9 m), child 0.7 (1.2 m), teen 0.88, adult 1.0 (1.76 m)
   if (sc < 0.95 && B.head) B.head.scale.setScalar(1 + (1 - sc) * 0.8);            // kids and babies: proportionally bigger head
   // a small pistol that sits in the right hand

@@ -21,7 +21,7 @@ function person(o) {
   const g = (PEOPLE.ready && PEOPLE.make(o)) || GFX.makePerson({ skin: o.skin, shirt: o.shirt, hair: o.hair, female: o.female, scale: o.scale }); scene.add(g);
   const e = { g, u: g.userData, x: 0, z: 0, y: groundY, yaw: 0, r: 0.42 * (o.scale > 0.8 ? 1 : 0.8), phase: 0, spd: 0, o }; e.u.pose = e.u.pose || 'stand'; if (!e.u.isVRM) { e.u.pose = 'stand'; }
   e.place = (x, z, yaw) => { e.x = x; e.z = z; if (yaw != null) e.yaw = yaw; e.sync(); }; e.sync = () => { g.position.set(e.x, e.y, e.z); g.rotation.y = e.yaw; };
-  e.walkAnim = (spd, dt, mul = 1) => { const u = e.u, amt = clamp(spd / 3, 0, 1.4); e.phase += spd * dt * 2.3 * mul; const s = Math.sin(e.phase) * 0.7 * amt; u.legL.rotation.x = s; u.legR.rotation.x = -s; u.armL.rotation.x = -s * 0.9; u.armR.rotation.x = s * 0.9; u.speed = clamp(spd / 6, 0, 1); if (u.isVRM) u.sync(dt); else { g.position.y = e.y + Math.abs(Math.cos(e.phase)) * 0.03 * amt; } };
+  e.walkAnim = (spd, dt, mul = 1) => { const u = e.u, amt = clamp(spd / 3, 0, 1.4); { const A = 0.7 * amt, sA = Math.max(0.14, Math.sin(Math.min(A, 1.2))); e.phase += (Math.PI * spd * mul) / (1.8 * sA) * dt; } const s = Math.sin(e.phase) * 0.7 * amt; u.legL.rotation.x = s; u.legR.rotation.x = -s; u.armL.rotation.x = -s * 0.9; u.armR.rotation.x = s * 0.9; u.speed = clamp(spd / 6, 0, 1); if (u.isVRM) u.sync(dt); else { g.position.y = e.y + Math.abs(Math.cos(e.phase)) * 0.03 * amt; } };
   return e;
 }
 Zs.person = person;
@@ -40,7 +40,7 @@ function makeNpc(bi, bj, idx) {
 
 /* ------------------------------------------------ cars */
 const PAL = [0xd8342b, 0x2f6fd8, 0xe2e2e2, 0x2a2f38, 0xf2b630, 0x2e8b57, 0x6b2d8a, 0x111111, 0xc8c8c8, 0x7a1f2b, 0x1b3a5c, 0xe86f1a, 0x0f6b6b, 0x8a8f99, 0xf4f4f4, 0xb8860b, 0x3b2a20, 0xff5c8a, 0x4a5d23];
-function carObj(color, x, z, yaw, type) { type = type || pick(['sedan', 'suv', 'hatch', 'coupe', 'sports', 'van', 'pickup']); const m = CITY.makeCar(color, type); m.position.set(x, groundY, z); scene.add(m); const c = { m, x, z, yaw, v: 0, color, kind: 'car', w: 1.0, l: 2.2, type }; setCar(c); return c; }
+function carObj(color, x, z, yaw, type) { type = type || pick(['sedan', 'suv', 'hatch', 'coupe', 'sports', 'van', 'pickup', 'sedan', 'hatch', 'keke', 'keke', 'bus']); const m = CITY.makeCar(color, type); m.position.set(x, groundY, z); scene.add(m); const c = { m, x, z, yaw, v: 0, color, kind: 'car', w: 1.0, l: 2.2, type }; setCar(c); return c; }
 function setCar(c) { c.m.position.set(c.x, groundY, c.z); c.m.rotation.y = c.yaw - Math.PI / 2; }
 function buildTraffic() {
   const RX = city.ROADS_X, RZ = city.ROADS_Z;

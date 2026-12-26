@@ -63,14 +63,14 @@ function chirps(dt) {
 
 /* ---------------- headlights at night ---------------- */
 const NBEAM = LITE ? 4 : 8;
-const beamGeo = new T.ConeGeometry(2.3, 13, 14, 1, true); beamGeo.rotateX(-Math.PI / 2); beamGeo.translate(0, 0, 6.5);
+const beamGeo = new T.ConeGeometry(2.3, 13, 14, 1, true); beamGeo.rotateX(-Math.PI / 2); beamGeo.rotateY(Math.PI / 2); beamGeo.translate(6.5, 0, 0);
 const beamMat = new T.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: true });
 const beams = [];
-for (let i = 0; i < NBEAM; i++) { const m = new T.Mesh(beamGeo, beamMat); m.position.set(0, 0.72, 1.9); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; beams.push({ m, car: null }); }
+for (let i = 0; i < NBEAM; i++) { const m = new T.Mesh(beamGeo, beamMat); m.position.set(1.9, 0.72, 0); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; beams.push({ m, car: null }); }
 let spot = null, spotTarget = null;
 if (!LITE) {
-  spot = new T.SpotLight(0xfff0cc, 0, 46, 0.55, 0.6, 1.4); spotTarget = new T.Object3D(); spotTarget.position.set(0, 0, 16);
-  spot.position.set(0, 1.0, 1.9); spot.castShadow = false;
+  spot = new T.SpotLight(0xfff0cc, 0, 46, 0.55, 0.6, 1.4); spotTarget = new T.Object3D(); spotTarget.position.set(16, 0, 0);
+  spot.position.set(1.9, 1.0, 0); spot.castShadow = false;
 }
 let hlT = 0, hlNight = 0;
 function carList() { const a = []; (Z.traffic ? Z.traffic() : []).forEach((c) => { if (c && c.m && Math.abs(c.v || 0) > 0.8) a.push(c); }); if (S.inCar && S.inCar.m) a.unshift(S.inCar); return a; }

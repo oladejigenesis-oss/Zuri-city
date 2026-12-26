@@ -23,6 +23,11 @@ function roadTex(vertical, len) {
   const c = cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#3a3d45'; g.fillRect(0, 0, 256, 256);
   speckle(g, 256, 256, 3000, ['#2c2f36', '#4a4e57', '#555a64', '#33363e'], 1, 3, 0.2, 0.6);
   if (vertical) { g.translate(0, 256); g.rotate(-Math.PI / 2); }
+  // wear: darker wheel tracks, cracks, patches and oil stains (drawn once, so it stays light)
+  for (const ty of [62, 92, 160, 190]) { const wg = g.createLinearGradient(0, ty - 14, 0, ty + 14); wg.addColorStop(0, 'rgba(0,0,0,0)'); wg.addColorStop(0.5, 'rgba(0,0,0,.16)'); wg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = wg; g.fillRect(0, ty - 14, 256, 28); }
+  g.globalAlpha = 0.5; g.strokeStyle = '#1d1f24'; g.lineWidth = 1; for (let i = 0; i < 7; i++) { let x = rnd(0, 256), y = rnd(30, 226); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += rnd(-10, 16); y += rnd(-8, 8); g.lineTo(x, y); } g.stroke(); }
+  g.globalAlpha = 0.22; g.fillStyle = '#2a2c32'; for (let i = 0; i < 3; i++) g.fillRect(rnd(0, 220), rnd(30, 200), rnd(20, 40), rnd(10, 22));
+  g.globalAlpha = 0.3; g.fillStyle = '#17181c'; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(rnd(10, 246), rnd(40, 215), rnd(3, 8), rnd(2, 5), rnd(0, 3), 0, 6.3); g.fill(); } g.globalAlpha = 1;
   g.fillStyle = '#d9d9d0'; g.fillRect(0, 16, 256, 5); g.fillRect(0, 235, 256, 5);
   g.fillStyle = '#e8c547'; g.fillRect(0, 125, 128, 6);
   return tex(c, vertical ? 1 : len / 8, vertical ? len / 8 : 1);
@@ -30,7 +35,8 @@ function roadTex(vertical, len) {
 function concreteTex() {
   const c = cv(128, 128), g = c.getContext('2d'); g.fillStyle = '#a9a8a2'; g.fillRect(0, 0, 128, 128);
   speckle(g, 128, 128, 700, ['#9a9992', '#b8b7b0', '#8f8e88'], 1, 2, 0.3, 0.6);
-  g.strokeStyle = '#85847e'; g.lineWidth = 2; g.strokeRect(1, 1, 126, 126); return tex(c, 20, 1);
+  g.globalAlpha = 0.18; g.fillStyle = '#6d6c66'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(rnd(0, 128), rnd(0, 128), rnd(6, 18), rnd(4, 10), rnd(0, 3), 0, 6.3); g.fill(); } g.globalAlpha = 1;
+  g.strokeStyle = '#85847e'; g.lineWidth = 2; g.strokeRect(1, 1, 126, 126); g.lineWidth = 1; g.strokeStyle = 'rgba(80,79,74,.6)'; g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 128); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); return tex(c, 20, 1);
 }
 function glowTex() {
   const c = cv(128, 128), g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 2, 64, 64, 62);
@@ -49,6 +55,8 @@ function facade(widthM, kind, base) {
   const W = Math.max(64, Math.round(widthM * 64)), H = 256, c = cv(W, H), g = c.getContext('2d'), e = cv(W, H), ge = e.getContext('2d');
   g.fillStyle = base; g.fillRect(0, 0, W, H); speckle(g, W, H, 900, ['#00000014', '#ffffff14'], 1, 3, 0.4, 1);
   g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, H - 16, W, 16); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, 0, W, 10);
+  g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, 125, W, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 128, W, 2); // floor slab line
+  for (let i = 0; i < Math.max(3, W / 40); i++) { const sx = rnd(0, W), sg = g.createLinearGradient(0, 0, 0, H); sg.addColorStop(0, 'rgba(30,25,20,.0)'); sg.addColorStop(0.5, 'rgba(30,25,20,.09)'); sg.addColorStop(1, 'rgba(30,25,20,.16)'); g.fillStyle = sg; g.fillRect(sx, 0, rnd(2, 5), H); } // rain streaks
   ge.fillStyle = '#000'; ge.fillRect(0, 0, W, H);
   const glass = (x, y, w, h, arch) => {
     const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#a9cdea'); gr.addColorStop(1, '#4f7ba3');

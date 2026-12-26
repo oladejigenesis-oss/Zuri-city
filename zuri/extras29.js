@@ -13,13 +13,21 @@ window.__clean = clean;
 const st = document.createElement('style'); st.textContent = '#turn{display:none!important}'; document.head.appendChild(st);
 
 /* ---------- settings ---------- */
-let cfg = { voice: 1, subs: 1, q: 2 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem('zuri_set') || '{}')); } catch { /* none */ }
+let cfg = { voice: 1, subs: 1, q: window.ZURI_LITE ? 1 : 2 }; try { Object.assign(cfg, JSON.parse(localStorage.getItem('zuri_set') || '{}')); } catch { /* none */ }
 const saveCfg = () => { try { localStorage.setItem('zuri_set', JSON.stringify(cfg)); } catch { /* none */ } };
 try { if ('speechSynthesis' in window) { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { try { u.volume = Math.min(1, (u.volume == null ? 1 : u.volume) * cfg.voice); } catch { /* none */ } if (cfg.voice > 0.02) sp(u); }; } } catch { /* none */ }
 const subStyle = document.createElement('style'); document.head.appendChild(subStyle);
+window.__zuriQ = { level: cfg.q, set: (q, manual) => { cfg.q = q; if (manual) cfg.man = 1; saveCfg(); apply(); }, get cfg() { return cfg; } };
 const apply = () => {
   subStyle.textContent = cfg.subs ? '' : '#sub{display:none!important}';
-  try { const dpr = window.devicePixelRatio || 1; const r = window.ZURI_LITE ? 1 : [0.75, 1, Math.min(dpr, 2)][cfg.q]; Z.renderer.setPixelRatio(r); Z.renderer.setSize(innerWidth, innerHeight); window.dispatchEvent(new Event('resize')); } catch { /* none */ }
+  try {
+    const dpr = window.devicePixelRatio || 1, touchD = matchMedia('(pointer:coarse)').matches; const r = [0.75, 1, Math.min(dpr, window.ZURI_LITE ? 1.25 : (touchD ? 1.5 : 2))][cfg.q]; Z.renderer.setPixelRatio(r); Z.renderer.setSize(innerWidth, innerHeight); window.dispatchEvent(new Event('resize'));
+    // shadows: Low = off, Medium = small soft area around you, High = larger and sharper
+    const R = Z.renderer, on = cfg.q > 0 && !window.__zuriNoShadow, was = R.shadowMap.enabled;
+    Z.scene.traverse((o) => { if (o.isDirectionalLight && o.shadow && o.shadow.camera && o.shadow.camera.right === (o.shadow.camera.right) && Math.abs(o.shadow.camera.right) <= 40) { o.castShadow = on && (o.castShadow || o.__wasSun); if (on) o.__wasSun = true; const sz = cfg.q === 2 && !window.ZURI_LITE ? 2048 : 1024, ext = cfg.q === 2 ? 26 : 20; if (o.shadow.mapSize.x !== sz) { o.shadow.mapSize.set(sz, sz); if (o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } } Object.assign(o.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); o.shadow.camera.updateProjectionMatrix(); } });
+    if (was !== on) { R.shadowMap.enabled = on; Z.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); }); }
+    window.__zuriQ.level = cfg.q; window.dispatchEvent(new Event('zuriquality'));
+  } catch { /* none */ }
 };
 setTimeout(apply, 1500);
 const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.65);font:15px system-ui;color:#fff';
@@ -30,12 +38,12 @@ function draw() {
   el.innerHTML = '<button id="pr" style="' + btn + 'background:#2f9e44">Resume</button>'
     + '<div style="margin:10px 0 2px">Voice volume</div><input id="pv" type="range" min="0" max="1" step="0.05" value="' + cfg.voice + '" style="width:100%">'
     + '<div style="margin:10px 0 4px">Subtitles</div><button id="ps" style="' + btn + 'background:#2a3246">' + (cfg.subs ? 'On (tap to turn off)' : 'Off (tap to turn on)') + '</button>'
-    + (window.ZURI_LITE ? '' : '<div style="margin:10px 0 4px">Graphics quality</div><div style="display:flex;gap:6px">' + ['Low', 'Medium', 'High'].map((n, i) => '<button data-q="' + i + '" style="flex:1;padding:11px;border:0;border-radius:10px;color:#fff;background:' + (cfg.q === i ? '#c8102e' : '#2a3246') + ';font:700 14px system-ui">' + n + '</button>').join('') + '</div>')
+    + (true ? '<div style="margin:10px 0 4px">Graphics quality' + (cfg.man ? '' : ' <small style="color:#9fb0c8">(auto)</small>') + '</div><div style="display:flex;gap:6px">' + ['Low', 'Medium', 'High'].map((n, i) => '<button data-q="' + i + '" style="flex:1;padding:11px;border:0;border-radius:10px;color:#fff;background:' + (cfg.q === i ? '#c8102e' : '#2a3246') + ';font:700 14px system-ui">' + n + '</button>').join('') + '</div>' : '')
     + '<button id="psv" style="' + btn + 'background:#2a3246;margin-top:12px">Save game now</button><button id="pre" style="' + btn + 'background:#5a1a22">Start over (erase my saved game)</button>'
     + '<div style="margin-top:10px;color:#9fb0c8;font-size:13px;line-height:1.5">Keys: W A S D move, Shift run, E talk and enter, F shoot, Q punch, M map, Esc pause. On a phone use the on-screen buttons.</div>';
   try { (window.__menuAdd || []).forEach((f) => f(el, draw, btn)); } catch { /* none */ }
   el.querySelector('#pr').onclick = close; el.querySelector('#pv').oninput = (e) => { cfg.voice = +e.target.value; saveCfg(); }; el.querySelector('#ps').onclick = () => { cfg.subs = cfg.subs ? 0 : 1; saveCfg(); apply(); draw(); };
-  el.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { cfg.q = +b.dataset.q; saveCfg(); apply(); draw(); }; });
+  el.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { cfg.q = +b.dataset.q; cfg.man = 1; saveCfg(); apply(); draw(); }; });
   el.querySelector('#psv').onclick = () => { save(true); }; el.querySelector('#pre').onclick = () => { try { ['zuri_save', 'zuri_camp', 'zuri_bond', 'zuri_contacts', 'zuri_outfits'].forEach((k) => localStorage.removeItem(k)); } catch { /* none */ } location.reload(); };
 }
 function openMenu() { if (open || S.mode !== 'play') return; open = true; wasFrozen = !!Z.frozen; Z.frozen = true; draw(); box.style.display = 'grid'; try { document.exitPointerLock && document.exitPointerLock(); } catch { /* none */ } }

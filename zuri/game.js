@@ -59,7 +59,7 @@ function updateTraffic(dt) {
   const RX = city.ROADS_X, RZ = city.ROADS_Z, t = S.time;
   for (const c of traffic) {
     if (c.taken) continue; const l = c.lane, s = l.axis === 'x' ? c.x : c.z; let want = c.vmax;
-    for (const o of traffic) { if (o === c || o.lane !== l || o.taken) continue; const os = l.axis === 'x' ? o.x : o.z, gap = (os - s) * l.dir; if (gap > 0 && gap < 12) want = Math.min(want, Math.max(0, (gap - 6.5) * 1.5)); }
+    for (const o of traffic) { if (o === c || o.taken || o.lane.axis !== l.axis || o.lane.fixed !== l.fixed || o.lane.dir !== l.dir) continue; const os = l.axis === 'x' ? o.x : o.z, gap = (os - s) * l.dir; if (gap > 0 && gap < 12) want = Math.min(want, Math.max(0, (gap - 6.5) * 1.5)); }
     const crossings = l.axis === 'x' ? RX : RZ; for (const cr of crossings) { const gap = (cr - s) * l.dir; if (gap > 4 && gap < 14 && !green(l.axis, t)) want = Math.min(want, Math.max(0, (gap - 6.2) * 1.6)); }
     const check = (b) => { const bs = l.axis === 'x' ? b.x : b.z, bf = l.axis === 'x' ? b.z : b.x, gap = (bs - s) * l.dir; if (Math.abs(bf - l.fixed) < 2.6 && gap > 0 && gap < 13) want = Math.min(want, Math.max(0, (gap - 5.5) * 1.4)); };
     if (!S.inCar && !S.interior) check(P); if (S.inCar) check(S.inCar); for (const n of npcs) if (n.vis && Math.abs(n.x - c.x) < 20 && Math.abs(n.z - c.z) < 20) check(n);

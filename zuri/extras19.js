@@ -66,11 +66,16 @@ document.body.appendChild(pas);
 function passed(m, text) { pas.innerHTML = '<div style="font:900 clamp(28px,7vw,70px) system-ui;color:#ffd400;letter-spacing:.08em">MISSION PASSED</div><div style="font:800 clamp(16px,3vw,28px) system-ui;color:#8dff8d">' + m.t + ' &middot; +$' + m.reward.toLocaleString() + '</div><div style="font:14px system-ui;color:#ddd;margin-top:6px">' + text + '</div>'; pas.style.display = 'block'; setTimeout(() => { pas.style.display = 'none'; }, 5200); }
 const SPEAK = { Lucia: 'girl', Jason: 'boy' };
 async function speak(lines, mission) {
+  const CP = window.__camp; CP && CP.cutOn(); window.__cutSkip = false;
+  try { await speak0(lines, mission); } finally { CP && CP.cutOff(); }
+}
+async function speak0(lines, mission) {
   for (const [who, text] of lines) {
+    if (window.__cutSkip) return;
     const v = SPEAK[who] || (/mama tola|zainab|forger|headmistress/i.test(who) ? 'npcf' : 'npcm');
     const actor = who === cur() ? P.a : (who === other() ? Z.partner : null);
     try { Z.say(v, text, actor || null, who); } catch { /* none */ }
-    await sleep(2300 + text.length * 38);
+    for (let w = 0, ms = 2300 + text.length * 38; w < ms && !window.__cutSkip; w += 100) await sleep(100);
     if (mission && run && run.m !== mission) return;
   }
 }
@@ -79,7 +84,7 @@ function setWp(x, z, text) { try { Z.setWaypoint(x, z, text); } catch { /* none 
 function refreshWp() {
   if (S.mode !== 'play') return; wpKey = '';
   if (!run) { const m = MIS[idx]; if (!m) return; const d = doorOf(m.at); setWp(d.x, d.z, 'Mission ' + (idx + 1) + ': ' + m.t); return; }
-  if (run.lock) return; const s = run.m.steps[run.i]; if (!s) return;
+  if (run.lock) return; const s = run.steps[run.i]; if (!s) return;
   let x, z; if (s.d) { const d = doorOf(s.d); x = d.x; z = d.z; } else if (s.k === 'lose') { const d = doorOf('home'); x = d.x; z = d.z; } else if (s.k === 'car') { const c = (Z.parked ? Z.parked() : []).slice().sort((a, b) => hyp(a.x - P.x, a.z - P.z) - hyp(b.x - P.x, b.z - P.z))[0]; if (c) { x = c.x; z = c.z; } }
   if (x != null) setWp(x, z, s.t || run.m.t);
 }
@@ -87,35 +92,42 @@ Z.clearWaypoint = () => refreshWp();
 function beginMission(m, replay) {
   if (run || S.mode !== 'play') return;
   if (S.wanted > 0) { Z.toast('Lose the police first.', 'warn'); return; }
-  run = { m, i: 0, t: 0, hold: 0, lock: true, tg: [], replay: !!replay };
+  run = { m, i: 0, t: 0, hold: 0, lock: true, tg: [], replay: !!replay, steps: m.steps.map((x) => ({ ...x })), cp: null, peak: S.wanted, start: { money: S.money, resp: (window.__camp ? __camp.respect() : 0), wanted: S.wanted } };
   if (m.w === 'L' && cur() !== 'Lucia') { Z.becomeLead('Lucia'); leadBanner('NOW PLAYING: LUCIA', 'Lucia leads this mission. Jason supports her.'); } else if (m.w !== 'L' && cur() !== 'Jason') { Z.becomeLead('Jason'); leadBanner('NOW PLAYING: JASON', 'Back to Jason.'); }
   Z.toast('Mission ' + (m.id + 1) + ' of ' + MIS.length + ': ' + m.t + '  (' + CH[m.c] + ')', 'good');
-  speak(m.intro, m).then(() => { if (run && run.m === m) { run.lock = false; run.i = 0; enter(); } });
+  speak([...((window.__camp && __camp.callback(m)) || []), ...m.intro], m).then(() => { if (run && run.m === m) { run.lock = false; run.i = 0; enter(); } });
 }
-function enter() { const s = run.m.steps[run.i]; if (!s) return; run.t = 0; run.hold = 0; run.act = false;
+function checkpoint() { if (run.steps.length >= 4 && ['go', 'car', 'hold'].includes(run.steps[run.i].k) && run.i > 0 && (!run.cp || run.cp.i < run.i)) { run.cp = { i: run.i }; Z.toast('Checkpoint saved', 'good'); try { SFX.chime && SFX.chime(); } catch { /* none */ } } }
+function enter() { const s = run.steps[run.i]; if (!s) return; run.t = 0; run.hold = 0; run.act = false; checkpoint();
+  if (s.k === 'choice') { run.lock = true; const CP = window.__camp; if (!CP) { run.steps.splice(run.i, 1); return enter(); } CP.choose(run, s, (branch) => { run.steps.splice(run.i, 1, ...branch); if (s.skip && branch.length) { const at = run.i + branch.length; if (run.steps[at] && run.steps[at].k === 'targets') run.steps.splice(at, 1); } run.lock = false; if (run.i >= run.steps.length) return win(); enter(); }); return; }
   if (s.k === 'targets') { run.tg = []; const list = (Z.npcs ? Z.npcs() : []).filter((n) => n && n.g && !n.fall).slice(0, s.n), d = doorOf(s.d);
     list.forEach((n, k) => { n.x = d.x + Math.cos(k * 2) * 7 + rnd(-2, 2); n.z = d.z + Math.sin(k * 2) * 7 + rnd(-2, 2); n.__tgt = true; n.__tfall = false; n.name = 'Target'; run.tg.push(n); const E = window.__extras18; try { E && E.trait(n) && (E.trait(n).t = 'hothead'); E && E.startFight(n); } catch { /* none */ } }); run.need = run.tg.length; }
   if (s.k === 'wanted') { S.wanted = Math.max(S.wanted, s.n); S.wantedT = 40; try { Z.onWanted && Z.onWanted(); } catch { /* none */ } Z.toast('ALARM! Police wanted level ' + s.n, 'warn'); }
-  if (s.k === 'pay') { S.money += s.v; }
+  if (s.k === 'pay' && !s.done) { s.done = true; S.money = Math.max(0, S.money + s.v); Z.toast((s.v < 0 ? 'You paid $' + (-s.v) : 'You got $' + s.v), s.v < 0 ? 'warn' : 'good'); }
   refreshWp(); if (s.t) Z.toast(s.t, 'good'); }
-function next() { run.i++; if (run.i >= run.m.steps.length) return win(); enter(); }
+function next() { run.i++; if (run.i >= run.steps.length) return win(); enter(); }
 async function win() {
   const m = run.m; run.lock = true; run.win = true; chip.style.display = 'none';
   S.money += m.reward; try { SFX.coins && SFX.coins(); SFX.chime && SFX.chime(); } catch { /* none */ }
   bond = clamp(bond + (m.w === 'B' ? 4 : 2), 0, 100); save('bond', bond);
   let out = m.out; if (m.id === MIS.length - 1) out = bond < 35 ? 'Ending: Separate Ways. They freed Rauf, but Jason and Lucia drifted apart in the end.' : bond < 70 ? 'Ending: Uneasy Partners. Rauf is free. Jason and Lucia trust each other... mostly.' : 'Ending: Together for Good. They did it all as a team, and Zuri City will remember them.';
+  const CP = window.__camp; if (CP) CP.missionDone(m);
   passed(m, out);
   if (!run.replay && idx === m.id) { idx = m.id + 1; save('camp', idx); }
-  await sleep(5200); run = null; refreshWp();
+  const t0 = performance.now(); if (CP) { CP.result(m, run); await speak(CP.post(m), null); }
+  const left = 5200 - (performance.now() - t0); if (left > 0) await sleep(left);
+  if (CP) CP.resultOff(); run = null; refreshWp();
   if (idx >= MIS.length && !told.end) { told.end = 1; Z.toast('Campaign complete: all 37 story missions!', 'good'); }
 }
 function tick(dt) {
-  if (!run || run.lock) return; const s = run.m.steps[run.i]; if (!s) return; run.t += dt; const car = S.inCar;
+  if (!run || run.lock) return; const s = run.steps[run.i]; if (!s) return; run.t += dt; const car = S.inCar; run.peak = Math.max(run.peak || 0, S.wanted);
   const near = (id, r) => { const d = doorOf(id); return hyp(P.x - d.x, P.z - d.z) < r; };
   if (s.k === 'go') { if (near(s.d, 9)) { if (s.quiet && S.wanted > 0) { chip.textContent = 'Too hot: lose the police first'; chip.style.display = 'block'; return; } chip.style.display = 'none'; next(); } }
   else if (s.k === 'car') { if (car) next(); else if (run.t > 12 && !run.nag) { run.nag = 1; Z.toast('Walk up to a car and press E', 'warn'); } }
   else if (s.k === 'drive') { if (!car) { if (run.t > 10 && !(run.nag2 > 0)) { run.nag2 = 1; Z.toast('Get back in a car and drive', 'warn'); } } else if (near(s.d, 15) && Math.abs(car.v) < 6) next(); }
   else if (s.k === 'hold') { if (near(s.d, 10) && !(car && Math.abs(car.v) > 8)) run.hold += dt; else run.hold = Math.max(0, run.hold - dt * 2); chip.textContent = (s.t || 'Hold') + '  ' + Math.min(100, Math.round(run.hold / s.n * 100)) + '%'; chip.style.display = 'block'; if (run.hold >= s.n) { chip.style.display = 'none'; next(); } }
+  else if (s.k === 'talk') { if (near(s.d, 12)) run.hold += dt; else run.hold = Math.max(0, run.hold - dt * 2); chip.textContent = (s.t || 'Talk your way out') + '  ' + Math.min(100, Math.round(run.hold / s.n * 100)) + '%'; chip.style.display = 'block';
+    if (run.hold >= s.n) { chip.style.display = 'none'; const CP = window.__camp; const ok = !CP || CP.talkRoll(); if (ok) { Z.toast('They believed you. Nobody gets hurt.', 'good'); next(); } else { Z.toast('They did not believe you! It is a fight.', 'warn'); run.steps.splice(run.i, 1, g.hit(2, s.d, 'They are attacking. Fight back!')); enter(); } } }
   else if (s.k === 'wanted') { next(); } else if (s.k === 'pay') { next(); }
   else if (s.k === 'lose') { if (S.wanted === 0) { run.z = (run.z || 0) + dt; if (run.z > 2.5) next(); } else run.z = 0; }
   else if (s.k === 'targets') {
@@ -125,11 +137,21 @@ function tick(dt) {
     if (alive === 0 || run.t > 130) { chip.style.display = 'none'; for (const n of run.tg) n.__tgt = false; if (S.wanted < 1 && s.n >= 2) { /* silent: the thugs were criminals */ } next(); }
   }
 }
-/* death / busted restarts the current mission */
-function failCheck() { if (S.mode === 'fail') failFlag = true; else if (failFlag && S.mode === 'play') { failFlag = false; if (run && !run.win) { const m = run.m, rp = run.replay; run = null; chip.style.display = 'none'; Z.toast('Mission failed. Try again.', 'warn'); setTimeout(() => beginMission(m, rp), 1500); } } }
+/* death / busted: a Mission Failed screen with the reason and a Retry button, then restart from the last checkpoint (or the start) */
+function failCheck() {
+  if (S.mode === 'fail') { if (!failFlag) { failFlag = true; if (run && !run.win && window.__camp) window.__camp.noteFail(); } }
+  else if (failFlag && S.mode === 'play') {
+    failFlag = false;
+    if (run && !run.win) {
+      const r = run, m = r.m, rp = r.replay; chip.style.display = 'none'; r.lock = true; if (r.fighters) r.fighters = null;
+      const retry = () => { if (!run || run !== r) return; if (r.cp) { Z.toast('Restarting from your checkpoint', 'good'); r.i = r.cp.i; r.lock = false; S.wanted = 0; r.peak = 0; enter(); } else { run = null; beginMission(m, rp); } };
+      if (window.__camp) window.__camp.failScreen(m, !!r.cp, retry, () => { run = null; chip.style.display = 'none'; refreshWp(); }); else setTimeout(retry, 1500);
+    }
+  }
+}
 /* the start marker: walk (or drive) into it to begin the next mission */
 function trigger() {
-  if (run || S.mode !== 'play' || S.interior || idx >= MIS.length || Z.frozen) return; const m = MIS[idx], d = doorOf(m.at);
+  if (run || window.__sideActive || S.mode !== 'play' || S.interior || idx >= MIS.length || Z.frozen) return; const m = MIS[idx], d = doorOf(m.at);
   if (hyp(P.x - d.x, P.z - d.z) < 8 && S.wanted === 0) beginMission(m, false);
 }
 
@@ -211,5 +233,5 @@ Z.update = (dt) => {
     if (S.inCar && !free) { pax.textContent = '\u{1F4F1} ' + nm() + ' is in the passenger seat, scrolling the phone'; pax.style.display = 'block'; paxT -= dt; if (paxT <= 0) { paxT = rnd(30, 55); try { Z.say(other() === 'Lucia' ? 'girl' : 'boy', pick(['Slow down, Jason.', 'Nice driving. Not.', 'Watch the road, I am looking at my phone.', 'Turn left up here.']).replace('Jason', cur()), null, nm()); } catch { /* none */ } } } else pax.style.display = 'none'; }
   if (play && Math.floor(S.time || 0) % 20 === 0) save('bond', bond);
 };
-window.__extras19 = { MIS, get idx() { return idx; }, set idx(v) { idx = v; }, get run() { return run; }, beginMission, tick, melee, meetSplit, get free() { return free; }, get bond() { return bond; } };
+window.__extras19 = { g, MIS, doorOf, get idx() { return idx; }, set idx(v) { idx = v; }, get run() { return run; }, beginMission, tick, melee, meetSplit, get free() { return free; }, get bond() { return bond; } };
 })();

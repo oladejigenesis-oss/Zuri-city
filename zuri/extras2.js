@@ -71,22 +71,22 @@ function spawnPolice() {
   }
 }
 function drivePolice(c, dt) {
-  const dx = P.x - c.x, dz = P.z - c.z, d = hyp(dx, dz), want = Math.atan2(dx, dz), sp = S.wanted >= 4 ? 22 : 18;
+  const ct = Z.copTarget ? Z.copTarget() : P, dx = ct.x - c.x, dz = ct.z - c.z, d = hyp(dx, dz), want = Math.atan2(dx, dz), sp = S.wanted >= 4 ? 22 : 18, dpl = hyp(P.x - c.x, P.z - c.z);
   c.lr.visible = Math.floor(S.time * 6) % 2 === 0; c.lb.visible = !c.lr.visible;
   if (c.back > 0) { c.back -= dt; c.v = -4; c.yaw += c.turn * 1.6 * dt; } else { c.yaw += clamp(angDiff(c.yaw, want), -1, 1) * 1.9 * dt * clamp(c.v / 6, 0.4, 1); const tv = d < 7 ? 3 : sp; c.v += clamp(tv - c.v, -20 * dt, 14 * dt); }
   const nx = c.x + Math.sin(c.yaw) * c.v * dt, nz = c.z + Math.cos(c.yaw) * c.v * dt;
   if (Z.blocked(nx, nz, 1.4)) { c.stuck += dt; if (c.back <= 0 && c.stuck > 0.4) { c.back = 0.9; c.turn = Math.random() < 0.5 ? 1 : -1; c.stuck = 0; } c.v *= 0.5; } else { c.x = nx; c.z = nz; c.stuck = 0; }
   Z.setCar(c);
-  if (d < 3.6 && hitCd <= 0 && Math.abs(c.v) > 4) { hitCd = 1.1; SFX.crash(); Z.onHurt(S.inCar ? 8 : 12); c.v *= 0.3; if (S.inCar) S.inCar.v *= 0.65; }
+  if (dpl < 3.6 && hitCd <= 0 && Math.abs(c.v) > 4) { hitCd = 1.1; SFX.crash(); Z.onHurt(S.inCar ? 8 : 12); c.v *= 0.3; if (S.inCar) S.inCar.v *= 0.65; }
 }
 function removePolice() { pcars.forEach((c) => Z.scene.remove(c.m)); pcars.length = 0; radioSaid = false; }
 function policeUpdate(dt) {
-  hitCd -= dt; pcCd -= dt; rbCd -= dt; const hot = S.wanted >= 3 && !S.interior && S.mode === 'play';
+  hitCd -= dt; pcCd -= dt; rbCd -= dt; const hot = S.wanted >= (S.inCar ? 1 : 2) && !S.interior && S.mode === 'play';
   if (!hot) { if (pcars.length) removePolice(); if (rb) removeBlock(); return; }
-  const want = S.wanted >= 4 ? 2 : 1; if (pcars.length < want && pcCd <= 0) { spawnPolice(); pcCd = 12; }
+  const want = S.wanted >= 4 ? 3 : S.wanted >= 3 ? 2 : 1; if (pcars.length < want && pcCd <= 0) { spawnPolice(); pcCd = 12; }
   let near = false; for (let i = pcars.length - 1; i >= 0; i--) { const c = pcars[i]; drivePolice(c, dt); const d = hyp(c.x - P.x, c.z - P.z); if (d < 90) near = true; if (d > 260) { Z.scene.remove(c.m); pcars.splice(i, 1); } }
   sirenT -= dt; if (near && sirenT <= 0) { sirenT = 3.4; SFX.siren(); }
-  if (!rb && rbCd <= 0 && (S.inCar || P.spd > 3)) spawnBlock(); if (rb) blockUpdate(dt);
+  if (S.wanted < 3 && rb) removeBlock(); if (S.wanted >= 3 && !rb && rbCd <= 0 && (S.inCar || P.spd > 3)) spawnBlock(); if (rb) blockUpdate(dt);
 }
 
 /* ------------------------------------------------ roadblock */

@@ -197,15 +197,15 @@ Z.groundYSet = (y) => { Z.setGroundY && Z.setGroundY(y); };
 let cops = [], copT = 0;
 function updatePolice(dt) {
   if (S.mode !== 'play' || S.interior) { return; }
-  S.wantedT = (S.wantedT || 0) - dt; if (S.wanted > 0 && S.wantedT <= 0) { S.wanted--; S.wantedT = 18; }
+  if (!(Z.copSeen && Z.copSeen())) S.wantedT = (S.wantedT || 0) - dt; else S.wantedT = Math.max(S.wantedT || 0, 12); if (S.wanted > 0 && S.wantedT <= 0) { S.wanted--; S.wantedT = 18; }
   if (S.wanted > 0) {
     copT -= dt; if (copT <= 0 && cops.length < Math.min(4, 1 + S.wanted)) { copT = 7; for (let k = 0; k < 24; k++) { const a = rnd(0, 6.28), d = rnd(42, 60), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (Z.blocked(x, z, 0.5)) continue; const e = Z.person({ female: false, skin: pick([0x6b4128, 0x8d5a3a]), shirt: 0x3a6fd0, hair: 0x15110f, pants: 0x2b3a5c, scale: 1.03 }); e.nm = 'Police'; e.kind = 'cop'; e.place(x, z, 0); e.u.armed = true; e.catchT = 0; cops.push(e); Z.setCops(cops); SFX.siren(); Z.say('cop', 'Police! Stop right there!', e, 'Police'); break; } }
   } else if (cops.length) { cops.forEach((e) => Z.scene.remove(e.g)); cops = []; Z.setCops(cops); }
   for (const e of cops) {
-    const dx = P.x - e.x, dz = P.z - e.z, d = hyp(dx, dz); let yaw = Math.atan2(dx, dz); const sp = d > 1.3 ? 5.4 : 0; e.yaw += Z.angDiff(e.yaw, yaw) * Math.min(1, dt * 8);
+    const ct = Z.copTarget ? Z.copTarget() : P, dx = ct.x - e.x, dz = ct.z - e.z, d = hyp(dx, dz); let yaw = Math.atan2(dx, dz); const sp = d > 1.3 ? 5.4 : 0; e.yaw += Z.angDiff(e.yaw, yaw) * Math.min(1, dt * 8);
     if (sp) { const mx = Math.sin(e.yaw) * sp * dt, mz = Math.cos(e.yaw) * sp * dt; if (!Z.slide(e, mx, mz, e.r)) { e.yaw += 0.9; Z.slide(e, Math.sin(e.yaw) * sp * dt, Math.cos(e.yaw) * sp * dt, e.r); } }
-    e.sync(); e.walkAnim(sp, dt, 1.1); if (d < 1.6 && !S.inCar) { e.catchT += dt; if (e.catchT > 1.4) { busted(); return; } } else e.catchT = Math.max(0, e.catchT - dt);
-    if (S.inCar && d < 2.5 && Math.abs(S.inCar.v) < 3) { e.catchT += dt; if (e.catchT > 2) { busted(); return; } }
+    e.sync(); e.walkAnim(sp, dt, 1.1); const dp = hyp(P.x - e.x, P.z - e.z); if (dp < 1.6 && !S.inCar) { e.catchT += dt; if (e.catchT > 1.4) { busted(); return; } } else e.catchT = Math.max(0, e.catchT - dt);
+    if (S.inCar && dp < 2.5 && Math.abs(S.inCar.v) < 3) { e.catchT += dt; if (e.catchT > 2) { busted(); return; } }
   }
 }
 async function busted() {

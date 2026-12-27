@@ -88,7 +88,7 @@ Z.update = (dt) => {
   if (S.inCar || S.interior) { pr.g.visible = false; story(dt); return; }
   pr.g.visible = true; if (Z.partnerWander && Z.partnerWander()) { story(dt); return; } const dx = P.x - pr.x, dz = P.z - pr.z, d = hyp(dx, dz);
   if (d > 50) { pr.x = P.x - Math.sin(P.yaw) * 3; pr.z = P.z - Math.cos(P.yaw) * 3; }
-  let sp = 0; if (d > 3.2) { sp = clamp(1.5 + (d - 3.2) * 1.2, 0, 6.5); pr.yaw += angDiff(pr.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8); Z.slide(pr, Math.sin(pr.yaw) * sp * dt, Math.cos(pr.yaw) * sp * dt, 0.4); }
+  let sp = 0; if (Z.followStep) { sp = Z.followStep(pr, dt, d, dx, dz); } else if (d > 3.2) { sp = clamp(1.5 + (d - 3.2) * 1.2, 0, 6.5); pr.yaw += angDiff(pr.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8); Z.slide(pr, Math.sin(pr.yaw) * sp * dt, Math.cos(pr.yaw) * sp * dt, 0.4); }
   else if (d < 2.0) { pr.yaw += angDiff(pr.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 3); }
   pr.y = P.y; pr.sync(); pr.walkAnim(sp, dt); story(dt);
 };

@@ -229,9 +229,9 @@ Z.update = (dt) => {
   wpT -= dt; if (wpT <= 0) { wpT = 2; if (!Z.isWaypoint()) refreshWp(); }
   if (!run) trigger(); else tick(dt);
   if (Z.partner) { wanderPartner(dt);
-    const d = hyp(Z.partner.x - P.x, Z.partner.z - P.z); bond = clamp(bond + dt * (!free && d < 25 ? 0.05 : free ? -0.02 : -0.01), 0, 100);
+    const d = hyp(Z.partner.x - P.x, Z.partner.z - P.z); bond = clamp(bond + dt * (!free && d < 25 ? 0.008 : free ? -0.01 : -0.004), 0, 100);
     if (S.inCar && !free) { pax.textContent = '\u{1F4F1} ' + nm() + ' is in the passenger seat, scrolling the phone'; pax.style.display = 'block'; paxT -= dt; if (paxT <= 0) { paxT = rnd(30, 55); try { Z.say(other() === 'Lucia' ? 'girl' : 'boy', pick(['Slow down, Jason.', 'Nice driving. Not.', 'Watch the road, I am looking at my phone.', 'Turn left up here.']).replace('Jason', cur()), null, nm()); } catch { /* none */ } } } else pax.style.display = 'none'; }
   if (play && Math.floor(S.time || 0) % 20 === 0) save('bond', bond);
 };
-window.__extras19 = { g, MIS, doorOf, get idx() { return idx; }, set idx(v) { idx = v; }, get run() { return run; }, beginMission, tick, melee, meetSplit, get free() { return free; }, get bond() { return bond; } };
+window.__extras19 = { g, MIS, doorOf, get idx() { return idx; }, set idx(v) { idx = v; }, get run() { return run; }, beginMission, tick, melee, meetSplit, get free() { return free; }, get bond() { return bond; }, set bond(v) { bond = clamp(v, 0, 100); save('bond', bond); } };
 })();

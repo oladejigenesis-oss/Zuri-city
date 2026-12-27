@@ -110,7 +110,7 @@ async function carBanter() {
 }
 
 /* ---------------- TV channels ---------------- */
-const CH = ['Zuri News', 'Zuri Football', 'Naija Music', 'Movie: Lagos Heist', 'Cartoon Time'];
+const CH = ['Zuri News', 'Zuri Football', 'Naija Music', 'Movie: Lagos Heist', 'Cartoon Time', 'Game: Zuri Kart'];
 const cv = document.createElement('canvas'); cv.width = 320; cv.height = 176; const cx = cv.getContext('2d');
 const tex = new T.CanvasTexture(cv); tex.minFilter = T.LinearFilter; tex.generateMipmaps = false;
 let chan = 0, tvT = 0, tvFrame = 0;
@@ -121,6 +121,7 @@ function drawTV(t) {
   else if (chan === 1) { cx.fillStyle = '#1e8a3c'; cx.fillRect(0, 0, W, Hh); cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.strokeRect(10, 10, W - 20, Hh - 20); cx.beginPath(); cx.moveTo(W / 2, 10); cx.lineTo(W / 2, Hh - 10); cx.stroke(); cx.beginPath(); cx.arc(W / 2, Hh / 2, 22, 0, 7); cx.stroke(); const bx = W / 2 + Math.sin(t * 1.3) * 110, by = Hh / 2 + Math.sin(t * 2.1) * 50; for (let i = 0; i < 6; i++) { cx.fillStyle = i < 3 ? '#e63946' : '#f1faee'; cx.beginPath(); cx.arc(60 + i * 40 + Math.sin(t + i) * 14, 50 + (i % 3) * 40 + Math.cos(t * 1.2 + i) * 8, 6, 0, 7); cx.fill(); } cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(bx, by, 5, 0, 7); cx.fill(); cx.fillStyle = '#000a'; cx.fillRect(8, 8, 90, 18); cx.fillStyle = '#fff'; cx.font = 'bold 11px sans-serif'; cx.fillText('ZURI 2 - 1 LAGOS', 12, 21); }
   else if (chan === 2) { cx.fillStyle = '#240046'; cx.fillRect(0, 0, W, Hh); for (let i = 0; i < 24; i++) { const hgt = 20 + Math.abs(Math.sin(t * 3 + i * 0.7)) * 100; cx.fillStyle = 'hsl(' + ((i * 15 + t * 60) % 360) + ',90%,60%)'; cx.fillRect(14 + i * 12.2, 150 - hgt, 9, hgt); } cx.fillStyle = '#fff'; cx.font = 'bold 13px sans-serif'; cx.fillText('NAIJA MUSIC TOP 10', 90, 20); }
   else if (chan === 3) { const sc = Math.floor(t / 4) % SUBS.length, p = (t % 4) / 4; const g = cx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, '#0d1b2a'); g.addColorStop(1, '#3a2a1a'); cx.fillStyle = g; cx.fillRect(0, 0, W, Hh); cx.fillStyle = '#16202c'; for (let i = 0; i < 8; i++) cx.fillRect(i * 42, 70 - (i * 13) % 40, 30, 110); cx.fillStyle = '#ffd166'; for (let i = 0; i < 20; i++) cx.fillRect(6 + ((i * 37) % 300), 50 + ((i * 29) % 90), 3, 4); const x = 40 + p * 220; cx.fillStyle = '#000'; cx.fillRect(x, 100, 14, 36); cx.beginPath(); cx.arc(x + 7, 94, 7, 0, 7); cx.fill(); cx.fillRect(x + 40 - p * 30, 104, 12, 32); cx.beginPath(); cx.arc(x + 46 - p * 30, 98, 6, 0, 7); cx.fill(); cx.fillStyle = '#000'; cx.fillRect(0, 0, W, 16); cx.fillRect(0, Hh - 16, W, 16); cx.fillStyle = '#fff'; cx.font = 'bold 12px sans-serif'; const s = SUBS[sc]; cx.fillText(s, Math.max(4, (W - cx.measureText(s).width) / 2), 150); cx.fillStyle = '#ffffff99'; cx.font = '9px sans-serif'; cx.fillText('LAGOS HEIST', 6, 11); }
+  else if (chan === 5) { cx.fillStyle = '#10142a'; cx.fillRect(0, 0, W, Hh); cx.fillStyle = '#2a2f4a'; cx.beginPath(); cx.moveTo(130, 30); cx.lineTo(190, 30); cx.lineTo(300, Hh); cx.lineTo(20, Hh); cx.fill(); cx.strokeStyle = '#ffd400'; cx.lineWidth = 3; cx.setLineDash([14, 14]); cx.lineDashOffset = -t * 90; cx.beginPath(); cx.moveTo(160, 30); cx.lineTo(160, Hh); cx.stroke(); cx.setLineDash([]); cx.fillStyle = '#e63946'; cx.fillRect(140 + Math.sin(t * 2) * 40, 120, 30, 40); cx.fillStyle = '#4cc9f0'; cx.fillRect(150 - Math.sin(t * 1.6) * 50, 80, 20, 26); cx.fillStyle = '#fff'; cx.font = 'bold 14px system-ui'; cx.fillText('ZURI KART', 10, 20); }
   else { cx.fillStyle = '#7ad7f0'; cx.fillRect(0, 0, W, Hh); cx.fillStyle = '#58c458'; cx.fillRect(0, 130, W, 46); cx.fillStyle = '#ffe14d'; cx.beginPath(); cx.arc(40, 36, 18, 0, 7); cx.fill(); const x = (t * 60) % (W + 60) - 30, y = 120 - Math.abs(Math.sin(t * 4)) * 50; cx.fillStyle = '#ff6b6b'; cx.beginPath(); cx.arc(x, y, 18, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x - 6, y - 4, 5, 0, 7); cx.arc(x + 7, y - 4, 5, 0, 7); cx.fill(); cx.fillStyle = '#000'; cx.beginPath(); cx.arc(x - 5, y - 4, 2, 0, 7); cx.arc(x + 8, y - 4, 2, 0, 7); cx.fill(); const x2 = W - ((t * 40) % (W + 60)); cx.fillStyle = '#9b5de5'; cx.fillRect(x2 - 14, 112, 28, 28); cx.fillStyle = '#fff'; cx.fillRect(x2 - 8, 120, 5, 5); cx.fillRect(x2 + 3, 120, 5, 5); }
   tex.needsUpdate = true;
 }
@@ -216,5 +217,5 @@ Z.update = (dt) => {
   } catch { /* none */ }
 };
 
-window.__extras22 = { startLongChat, stopLongChat, carBanter, eatTogether, bathFlow, openChooser, TOPICS, CAR, get chan() { return chan; }, set chan(v) { chan = v; } };
+window.__extras22 = { CH, get chatting() { return chatting; }, startLongChat, stopLongChat, carBanter, eatTogether, bathFlow, openChooser, TOPICS, CAR, get chan() { return chan; }, set chan(v) { chan = v; } };
 })();

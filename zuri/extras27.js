@@ -67,6 +67,7 @@ function reply(c, txt, vn) {
   else if (/love|like you|beautiful|handsome|fine/.test(x)) r = pick(['Haha stop it, you are making me smile.', 'Aww. You are sweet.']);
   else if (/bye|later|night/.test(x)) r = 'Okay, goodnight. Message me tomorrow.';
   else r = pick(['Hmm, tell me more.', 'Ha ha, really?', 'I hear you. And then?', 'Okay okay, I am listening.']);
+  try { if (window.__replyHook) { const h = window.__replyHook(c, txt, vn, r); if (h) r = h; } } catch { /* none */ }
   setTimeout(() => { c.log.push({ me: 0, t: r }); saveC(); if (cur === c) paint(); if (vn) { try { Z.say(c.female ? 'npcf' : 'npcm', r, null, c.name); } catch { /* none */ } } else Z.toast(c.name + ': ' + r.slice(0, 40), 'good'); }, rnd(1200, 2600));
 }
 function openChat(c) { cur = c; chatBox.querySelector('#cbn').textContent = c.name + '  \u00B7  ' + c.num; paint(); chatBox.style.display = 'flex'; }
@@ -74,6 +75,7 @@ chatBox.querySelector('#cbx').onclick = () => { chatBox.style.display = 'none'; 
 const send = () => { const i = chatBox.querySelector('#cbi'), t = i.value.trim(); if (!t || !cur) return; i.value = ''; cur.log.push({ me: 1, t }); saveC(); paint(); reply(cur, t, 0); };
 chatBox.querySelector('#cbs').onclick = send; chatBox.querySelector('#cbi').addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
 chatBox.querySelector('#cbv').onclick = () => { if (!cur) return; const n = 3 + Math.floor(Math.random() * 6); cur.log.push({ me: 1, vn: n }); saveC(); paint(); reply(cur, '', 1); };
+window.__contacts = { get list() { return contacts; }, save: saveC, open: openChat, paint: () => { if (cur) paint(); }, get cur() { return cur; }, reply, FN, box: chatBox };
 (Z.phoneTabs = Z.phoneTabs || []).push({ k: 'contacts', n: 'Contacts', render() { return '<small style="color:#9aa">People you met. Talk to strangers and some will give you their number.</small><br>' + (contacts.length ? contacts.map((c, i) => '<div class="row"><div><b>' + c.name + '</b><small>' + c.num + '</small></div><button class="go y" data-a="chat" data-n="' + i + '">Message</button></div>').join('') : '<div class="row"><div><b>No contacts yet</b><small>Press TALK next to a stranger.</small></div></div>'); },
   on(a, n) { if (a === 'chat') { const c = contacts[+n]; if (c) { Z.closePhone && Z.closePhone(); openChat(c); } return true; } return false; } });
 

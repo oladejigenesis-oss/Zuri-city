@@ -73,7 +73,7 @@ Z.update = (dt) => {
     if (!ready && S.mode === 'play') { ready = true; buildRing(); findRoads(); if (W.mode !== 'auto') setState(W.state, true); }
     if (S.mode !== 'play' && S.mode !== 'cut') return;
     // state machine
-    if (W.mode === 'auto') { W.t -= dt; if (W.t <= 0) setState(chooseNext(), false); }
+    if (W.mode === 'auto') { W.t -= dt; if (!W.nxt && W.t < 70) W.nxt = chooseNext(); if (W.t <= 0) { setState(W.nxt || chooseNext(), false); W.nxt = null; } }
     const st = STATES[W.state], k = Math.min(1, dt / 22);
     W.cloud += (st.cloud - W.cloud) * k; W.rain += (st.rain - W.rain) * k; W.storm += (st.storm - W.storm) * k;
     // wet roads: soak quickly in rain, dry slowly after

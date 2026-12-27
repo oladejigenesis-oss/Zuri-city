@@ -180,7 +180,7 @@ const stars = (n) => (n > 0 ? '\u2605'.repeat(n) : 'none');
 CAMP.result = (m, run) => {
   const dm = S.money - run.start.money, dr = resp - run.start.resp;
   const wl = (run.peak || 0) > 0 ? 'peak ' + stars(run.peak) + ' \u2192 ' + (S.wanted > 0 ? stars(S.wanted) : 'cleared') : 'no police';
-  showCard('RESULTS', [['Money', (dm >= 0 ? '+$' : '-$') + Math.abs(dm).toLocaleString(), dm >= 0 ? 'up' : 'dn'], ['Respect', (dr >= 0 ? '+' : '') + dr + '  (total ' + resp + ')', dr >= 0 ? 'up' : 'dn'], ['Wanted level', wl, run.peak > 0 ? 'dn' : 'up']]);
+  showCard('RESULTS', [['Money', (dm >= 0 ? '+$' : '-$') + Math.abs(dm).toLocaleString(), dm >= 0 ? 'up' : 'dn'], ['Respect', (dr >= 0 ? '+' : '') + dr + '  (total ' + resp + ')', dr >= 0 ? 'up' : 'dn'], ['Wanted level', wl, run.peak > 0 ? 'dn' : 'up']].concat(window.__ecoRows ? window.__ecoRows(m) : []));
 };
 CAMP.showResult = showCard;
 

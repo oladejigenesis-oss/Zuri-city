@@ -209,7 +209,7 @@ function updatePolice(dt) {
   }
 }
 async function busted() {
-  S.mode = 'fail'; Z.frozen = true; VOICE.stop(); Z.toast('BUSTED! You paid a $50 fine.', 'warn'); SFX.siren(); await fade(true, 0.6); S.money = Math.max(0, S.money - 50); S.wanted = 0; cops.forEach((e) => Z.scene.remove(e.g)); cops = []; Z.setCops(cops); if (S.inCar) Z.exitCar(); const hd = Z.city.homeDoor; Z.teleport(hd.x, hd.z + 2.4, Math.PI); S.mode = 'play'; Z.frozen = false; await fade(false, 0.6); setMission(mission ? mission.id : null);
+  S.mode = 'fail'; Z.frozen = true; VOICE.stop(); const fineAmt = Z.arrestFine ? Z.arrestFine() : 50; Z.toast('BUSTED! You paid a $' + fineAmt.toLocaleString() + ' fine.', 'warn'); SFX.siren(); await fade(true, 0.6); S.money = Math.max(0, S.money - fineAmt); S.wanted = 0; cops.forEach((e) => Z.scene.remove(e.g)); cops = []; Z.setCops(cops); if (S.inCar) Z.exitCar(); const hd = Z.city.homeDoor; Z.teleport(hd.x, hd.z + 2.4, Math.PI); S.mode = 'play'; Z.frozen = false; await fade(false, 0.6); setMission(mission ? mission.id : null);
 }
 
 /* ================================================= per-frame (HUD, GPS, bank AI) */

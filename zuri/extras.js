@@ -22,8 +22,8 @@ Z.onHurt = (n) => { if (S.mode !== 'play' || S.interior) return; S.hp = Math.max
 async function wasted() {
   S.mode = 'fail'; Z.frozen = true; VOICE.stop(); wastedEl.hidden = false; SFX.crash(); setTimeout(() => VOICE.speak('narrator', 'Wasted.'), 200);
   await new Promise((r) => setTimeout(r, 3200)); const f = $('#fade'); f.classList.add('on'); await new Promise((r) => setTimeout(r, 700));
-  if (S.inCar) Z.exitCar(); S.money = Math.max(0, S.money - 100); S.wanted = 0; S.hp = 100; Z.setCops && Z.setCops([]); const h = Z.city.doors.find((d) => d.id === 'hospital'); Z.teleport(h.x, h.z + 3, Math.PI); wastedEl.hidden = true; S.mode = 'play'; Z.frozen = false;
-  await new Promise((r) => setTimeout(r, 300)); f.classList.remove('on'); Z.toast('You woke up at Zuri General Hospital. Bill: $100.', 'warn'); Z.say('nurse', 'Easy, easy. You are lucky. Please be careful out there.', null, 'Nurse');
+  if (S.inCar) Z.exitCar(); const bill = Z.hospitalBill ? Z.hospitalBill() : 100; S.money = Math.max(0, S.money - bill); S.wanted = 0; S.hp = 100; Z.setCops && Z.setCops([]); const h = Z.city.doors.find((d) => d.id === 'hospital'); Z.teleport(h.x, h.z + 3, Math.PI); wastedEl.hidden = true; S.mode = 'play'; Z.frozen = false;
+  await new Promise((r) => setTimeout(r, 300)); f.classList.remove('on'); Z.toast('You woke up at Zuri General Hospital. Bill: $' + bill.toLocaleString() + '.', 'warn'); Z.say('nurse', 'Easy, easy. You are lucky. Please be careful out there.', null, 'Nurse');
 }
 
 /* ------------------------------------------------ car radio: your own songs, plus a few original beats */

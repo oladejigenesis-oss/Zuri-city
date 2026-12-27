@@ -44,7 +44,7 @@ function draw() {
   try { (window.__menuAdd || []).forEach((f) => f(el, draw, btn)); } catch { /* none */ }
   el.querySelector('#pr').onclick = close; el.querySelector('#pv').oninput = (e) => { cfg.voice = +e.target.value; saveCfg(); }; el.querySelector('#ps').onclick = () => { cfg.subs = cfg.subs ? 0 : 1; saveCfg(); apply(); draw(); };
   el.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { cfg.q = +b.dataset.q; cfg.man = 1; saveCfg(); apply(); draw(); }; });
-  el.querySelector('#psv').onclick = () => { save(true); }; el.querySelector('#pre').onclick = () => { try { ['zuri_save', 'zuri_camp', 'zuri_bond', 'zuri_contacts', 'zuri_outfits'].forEach((k) => localStorage.removeItem(k)); } catch { /* none */ } location.reload(); };
+  el.querySelector('#psv').onclick = () => { save(true); }; el.querySelector('#pre').onclick = () => { try { ['zuri_save', 'zuri_camp', 'zuri_bond', 'zuri_contacts', 'zuri_outfits', 'zuri_eco', 'zuri_assets', 'zuri_pm', 'zuri_outfit', 'zuri_resp', 'zuri_mem'].forEach((k) => localStorage.removeItem(k)); } catch { /* none */ } location.reload(); };
 }
 function openMenu() { if (open || S.mode !== 'play') return; open = true; wasFrozen = !!Z.frozen; Z.frozen = true; draw(); box.style.display = 'grid'; try { document.exitPointerLock && document.exitPointerLock(); } catch { /* none */ } }
 function close() { open = false; box.style.display = 'none'; Z.frozen = wasFrozen; }

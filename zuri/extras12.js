@@ -30,7 +30,7 @@ function moveTo(n, tx, tz, sp, dt) {
   const ox = n.x, oz = n.z; Z.slide(n, Math.sin(n.yaw) * sp * dt, Math.cos(n.yaw) * sp * dt, n.r || 0.35); return hyp(n.x - ox, n.z - oz) < sp * dt * 0.3;
 }
 /* ------------ cars to run to */
-function nearestFreeCar(n, r) { let b = null, bd = r; for (const c of Z.parked()) { if (c.taken || c.fleeing) continue; const d = hyp(c.x - n.x, c.z - n.z); if (d < bd) { bd = d; b = c; } } return b; }
+function nearestFreeCar(n, r) { let b = null, bd = r; for (const c of Z.parked()) { if (c.taken || c.fleeing || c.owned) continue; const d = hyp(c.x - n.x, c.z - n.z); if (d < bd) { bd = d; b = c; } } return b; }
 const fleeing = [];
 function startFlee(n, car) {
   const L = n.life; L.state = 'toCar'; L.car = car; car.fleeing = true; L.step = 'running away'; L.stuck = 0;

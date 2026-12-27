@@ -42,7 +42,7 @@ function photoUpdate(dt) { if (!pm) return; if (keys.ArrowLeft) pm.yaw += dt * 1
 const PROPS = [{ id: 'apt', n: 'Home Area Apartment', cost: 2500, inc: 80, area: 'home' }, { id: 'suite', n: 'Hotel Area Suite', cost: 8000, inc: 260, area: 'hotel' }, { id: 'villa', n: 'Beach Villa', cost: 20000, inc: 700, area: 'beach' }];
 const doorIn = (area) => Z.city.doors.find((d) => d.area === area && d.name) || Z.city.doors.find((d) => d.area === area);
 const fm = (n) => '$' + Math.round(n).toLocaleString();
-tabs.push({ k: 'assets', n: 'Assets', render() {
+if (false) tabs.push({ k: 'assets', n: 'Assets', render() {
   const rent = PROPS.filter((p) => sv.owned.includes(p.id)).reduce((s, p) => s + p.inc, 0);
   return `<div class="row"><div><b>Wallet</b><small>Bank: ${fm(sv.bank)} (earns 1% each morning)</small></div><span>${fm(S.money)}</span></div>
   <div class="row"><b>Bank</b><span><button class="go" data-a="dep">Deposit all</button> <button class="go y" data-a="wd">Withdraw all</button></span></div>
@@ -85,11 +85,11 @@ function dropUpdate(dt) {
 const prev = Z.update;
 Z.update = (dt) => {
   prev && prev(dt); if (S.mode === 'start' || S.mode === 'tut') return;
-  if (!restored && S.mode === 'play') { restored = true; if (sv.money != null && sv.money > S.money) S.money = sv.money; prevHour = S.hour; }
+  if (!restored && S.mode === 'play') { restored = true;  prevHour = S.hour; }
   bCam.hidden = S.mode !== 'play' || !!S.interior || !!pm; photoUpdate(dt); if (S.mode !== 'play') return;
   achUpdate(dt); dropUpdate(dt);
   // morning: rent and bank interest
-  if (prevHour < 6 && S.hour >= 6 && sv.owned.length) { const inc = PROPS.filter((p) => sv.owned.includes(p.id)).reduce((s, p) => s + p.inc, 0); S.money += inc; sv.bank = Math.round(sv.bank * 1.01); Z.toast('Rent collected: ' + fm(inc), 'good'); SFX.coins(); } prevHour = S.hour;
+  if (false) { const inc = PROPS.filter((p) => sv.owned.includes(p.id)).reduce((s, p) => s + p.inc, 0); S.money += inc; sv.bank = Math.round(sv.bank * 1.01); Z.toast('Rent collected: ' + fm(inc), 'good'); SFX.coins(); } prevHour = S.hour;
   saveT += dt; if (saveT > 6) { saveT = 0; sv.money = S.money; save(); }
 };
 window.__extras5 = { enterPhoto, exitPhoto, snap: () => snap(), sv, PROPS, drop: () => drop };

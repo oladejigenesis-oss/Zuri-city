@@ -117,7 +117,7 @@ const css = document.createElement('style'); css.textContent = '#spd{position:fi
 document.head.appendChild(css);
 const sp = document.createElement('div'); sp.id = 'spd'; sp.innerHTML = '<b id="spdN">0</b><small>km/h</small><span class="bar"><u id="spdB"></u></span><span class="hp" id="spdH"></span><button type="button" class="fix" id="spdF">Repair</button>'; document.body.appendChild(sp);
 const spN = sp.querySelector('#spdN'), spB = sp.querySelector('#spdB'), spH = sp.querySelector('#spdH'), spF = sp.querySelector('#spdF');
-const repairCost = (c) => Math.ceil(dmgOf(c) * 1.2);
+const repairCost = (c) => (Z.repairCost ? Z.repairCost(c) : Math.ceil(dmgOf(c) * 1.2));
 function repair() { const c = S.inCar; if (!c || dmgOf(c) < 8 || Math.abs(c.v) > 0.8) return; const cost = repairCost(c); if (S.money < cost) { Z.toast('Repair costs $' + cost + '. Not enough cash.', 'warn'); return; } S.money -= cost; c.dmg = 0; const lm = lightMesh(c); if (lm && c.__lm0) lm.material = c.__lm0; try { SFX.coins && SFX.coins(); } catch { /* none */ } Z.toast('Car repaired for $' + cost + '.', 'good'); }
 spF.addEventListener('click', repair); spF.addEventListener('touchend', (e) => { e.preventDefault(); repair(); });
 addEventListener('keydown', (e) => { if (e.target.tagName !== 'INPUT' && e.key.toLowerCase() === 'r' && S.inCar && S.mode === 'play') repair(); });

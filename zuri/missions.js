@@ -62,14 +62,14 @@ Z.interact = () => {
   if (S.interior === 'bank') return bankInteract();
   if (S.inCar) return Z.exitCar();
   const d = nearTargetDoor(); if (d) { if (mission.id === 'friend') return friendScene(); if (mission.id === 'bank') return enterBank(); if (mission.id === 'home') return finishGame(); }
-  const c = Z.nearestCar(); if (c && hyp(c.x - P.x, c.z - P.z) < 4.2) return Z.enterCar(c);
+  const c = Z.nearestCar(); if (c && hyp(c.x - P.x, c.z - P.z) < 4.2) { if (!Z.canEnter || Z.canEnter(c)) return Z.enterCar(c); if (!Z.nearestNpc(3.2)) return Z.toast('That car is not yours. Use your own car.', 'warn'); }
   const n = Z.nearestNpc(3.2); if (n) { n.talkT = 3.5; Z.say(n.female ? 'npcf' : 'npcm', pick(n.female ? ['Hello! Lovely day in Zuri City, abi?', 'Hi! Please take care on the road.', 'Good day. Have you been to the beach?'] : ['How far? Everything dey fine?', 'Good day, my friend. Zuri City is a big place o!', 'Abeg, mind the traffic. These drivers are crazy.']), n, n.female ? 'Woman' : 'Man'); }
 };
 function promptText() {
   if (S.interior === 'bank') { if (bank.alarm) return ''; if (!bank.bag && hyp(P.x - bank.bagPos.x, P.z - bank.bagPos.z) < 2.4) return '<b>E</b> Take the cash bag'; if (bank.bag && hyp(P.x - bank.exit.x, P.z - bank.exit.z) < 2.8) return '<b>E</b> Leave the bank'; return ''; }
   if (S.inCar) return '<b>E</b> Get out';
   const d = nearTargetDoor(); if (d) return '<b>E</b> ' + (mission.id === 'friend' ? "Knock and enter Chidi's house" : mission.id === 'bank' ? 'Enter the bank quietly' : 'Go inside your home');
-  const c = Z.nearestCar(); if (c && hyp(c.x - P.x, c.z - P.z) < 4.2) return '<b>E</b> Drive this car'; const n = Z.nearestNpc(3.2); if (n) return '<b>E</b> Talk'; return '';
+  const c = Z.nearestCar(); if (c && hyp(c.x - P.x, c.z - P.z) < 4.2 && (!Z.canEnter || Z.canEnter(c))) return '<b>E</b> Drive this car'; const n = Z.nearestNpc(3.2); if (n) return '<b>E</b> Talk'; return '';
 }
 
 /* ================================================= cutscene helpers */

@@ -125,6 +125,12 @@ function make(o) {
     } else if (P === 'crawl') {
       inner.rotation.x = 1.2; inner.position.y = 0.3; const s = Math.sin(t0 * 5) * 0.5;
       rot('leftUpperArm', 1.2 + s, 0, 0.3); rot('rightUpperArm', 1.2 - s, 0, -0.3); rot('leftUpperLeg', -0.3 - s, 0, 0); rot('rightUpperLeg', -0.3 + s, 0, 0); rot('leftLowerLeg', -1.2, 0, 0); rot('rightLowerLeg', -1.2, 0, 0); rot('neck', -0.9, 0, 0);
+    } else if (P === 'swim') {
+      // freestyle: body flat on the water, arms circle, legs flutter, head turns to breathe
+      inner.rotation.x = 1.38; inner.position.y = 0.22; const ph = t0 * (2.6 + sp * 5), s1 = Math.sin(ph), c1 = Math.cos(ph), fl = Math.sin(ph * 2.4);
+      rot('leftUpperArm', 2.5 + s1 * 1.2, 0, 0.18); rot('rightUpperArm', 2.5 - s1 * 1.2, 0, -0.18); rot('leftLowerArm', -0.2 - Math.max(0, c1) * 0.9, 0, 0); rot('rightLowerArm', -0.2 - Math.max(0, -c1) * 0.9, 0, 0);
+      rot('leftUpperLeg', -0.1 + fl * 0.32, 0, 0.04); rot('rightUpperLeg', -0.1 - fl * 0.32, 0, -0.04); rot('leftLowerLeg', 0.25 + Math.max(0, -fl) * 0.3, 0, 0); rot('rightLowerLeg', 0.25 + Math.max(0, fl) * 0.3, 0, 0);
+      rot('spine', -0.15, 0, 0); rot('neck', -0.95, Math.sin(ph * 0.5) * 0.5, 0); rot('head', -0.1, Math.sin(ph * 0.5) * 0.4, 0);
     } else {
       rot('leftUpperLeg', -u.legL.rotation.x, 0, 0); rot('rightUpperLeg', -u.legR.rotation.x, 0, 0);
       rot('leftLowerLeg', Math.max(0, u.legL.rotation.x) * 0.9, 0, 0); rot('rightLowerLeg', Math.max(0, u.legR.rotation.x) * 0.9, 0, 0);
@@ -136,6 +142,26 @@ function make(o) {
         rot('leftLowerArm', a * -0.7, 0, 0.12 + a * 0.2); rot('rightLowerArm', 0, 0, -0.12);
       }
       rot('spine', br, 0, 0); rot('chest', br * 1.5, 0, 0); rot('neck', 0, u.head.rotation.y * 0.5, 0); rot('head', 0, u.head.rotation.y * 0.5, 0);
+      if (P === 'crouch' || P === 'land') {
+        // knees bent, back leaning forward; a landing is the same squat that eases back up
+        const q = P === 'land' ? Math.min(1, u.squat || 0) : 1; hipDrop = (P === 'land' ? 0.36 : 0.42) * q;
+        rot('leftUpperLeg', 1.1 * q - u.legL.rotation.x * 0.5, 0, 0.07); rot('rightUpperLeg', 1.1 * q - u.legR.rotation.x * 0.5, 0, -0.07);
+        rot('leftLowerLeg', -1.75 * q + Math.max(0, u.legL.rotation.x) * 0.5, 0, 0); rot('rightLowerLeg', -1.75 * q + Math.max(0, u.legR.rotation.x) * 0.5, 0, 0);
+        rot('spine', 0.32 * q + br, 0, 0); rot('chest', 0.18 * q, 0, 0); rot('neck', -0.22 * q, u.head.rotation.y * 0.5, 0);
+        if (P === 'land' && !(u.aim > 0.05)) { rot('leftUpperArm', 0.5 * q, 0, 0.75); rot('rightUpperArm', 0.5 * q, 0, -0.75); }
+      } else if (P === 'air') {
+        // jump: knees tuck going up, legs reach for the ground coming down, arms swing up
+        const k = u.air || 0, up = Math.max(0, -k), dn = Math.max(0, k); hipDrop = 0.05 + up * 0.08;
+        rot('leftUpperLeg', 0.95 - dn * 0.55, 0, 0.05); rot('rightUpperLeg', -0.3 + dn * 0.2, 0, -0.05); rot('leftLowerLeg', -1.25 + dn * 0.9, 0, 0); rot('rightLowerLeg', -0.55, 0, 0);
+        if (!(u.aim > 0.05)) { rot('leftUpperArm', -2.0 * up - 0.5, 0, 0.55); rot('rightUpperArm', -2.0 * up - 0.5, 0, -0.55); rot('leftLowerArm', -0.35, 0, 0.1); rot('rightLowerArm', -0.35, 0, -0.1); }
+        rot('spine', 0.12 + dn * 0.05, 0, 0);
+      } else if (P === 'climb') {
+        // vault: hands reach over the obstacle, one knee drives up
+        const k = u.climb || 0; hipDrop = 0.1 + Math.sin(k * Math.PI) * 0.12; inner.rotation.x = 0.28 * Math.sin(k * Math.PI);
+        rot('leftUpperArm', -1.9, 0, 0.35); rot('rightUpperArm', -1.9, 0, -0.35); rot('leftLowerArm', -0.25, 0, 0.1); rot('rightLowerArm', -0.25, 0, -0.1);
+        rot('leftUpperLeg', 1.35 - k * 0.7, 0, 0.05); rot('rightUpperLeg', -0.2 + k * 0.3, 0, -0.05); rot('leftLowerLeg', -1.5 + k * 0.9, 0, 0); rot('rightLowerLeg', -0.5, 0, 0);
+        rot('spine', 0.3, 0, 0);
+      }
     }
     curl(P === 'sit' || P === 'kneel' ? 0.28 : 0.4, 0.22); if (u.pray) curl(0.1, 0.1);
     hipDropCur += (hipDrop - hipDropCur) * Math.min(1, dt * 12);

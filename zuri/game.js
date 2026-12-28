@@ -115,7 +115,7 @@ Zs.toast = toast;
 
 /* ------------------------------------------------ player */
 function setPlayerLook() { const f = S.gender === 'girl'; const old = P.a; if (old) scene.remove(old.g); P.a = person({ female: f, skin: S.skin, shirt: f ? 0xc9486b : 0x2f6fd8, hair: 0x15110f, pants: f ? 0x2b3a5c : 0x20242c, scale: 1 }); P.a.nm = S.name; P.a.r = 0.42; Zs.pa = P.a; }
-function teleport(x, z, yaw) { P.x = x; P.z = z; P.y = groundY; P.vy = 0; if (yaw != null) { P.yaw = yaw; cam.yaw = yaw; } }
+function teleport(x, z, yaw) { P.x = x; P.z = z; P.y = groundY; P.vy = 0; if (yaw != null) { P.yaw = yaw; cam.yaw = yaw; } P.climb = null; P.mdir = P.yaw; P.spd = 0; }
 Zs.teleport = teleport; Zs.setPlayerLook = setPlayerLook;
 const wantFire = () => (mouse.down || keys.fire);
 const WEAPONS = [{ n: 'Pistol', mag: 12, cd: 0.3, rad: 0.55, range: 55 }, { n: 'SMG', mag: 30, cd: 0.085, rad: 0.6, range: 50 }, { n: 'Shotgun', mag: 6, cd: 0.85, rad: 1.3, range: 28 }]; Zs.WEAPONS = WEAPONS; S.weapon = 0; S.owned = [true, false, false]; S.stash = [{}, { a: 0, r: 0 }, { a: 0, r: 0 }];
@@ -146,22 +146,67 @@ function playerUpdate(dt) {
   if (S.mode !== 'play' || Zs.frozen) { if (P.a) { P.a.u.speed = 0; P.a.walkAnim(0, dt); } return; }
   P.fireCd = Math.max(0, P.fireCd - dt); P.aimT = Math.max(0, P.aimT - dt); P.noise = Math.max(0, P.noise - dt * 60);
   if (P.reloadT > 0) { P.reloadT -= dt; if (P.reloadT <= 0) finishReload(); }
-  if (S.inCar) { carDrive(dt); return; }
+  if (S.inCar) { carDrive(dt); P.mdir = P.yaw; P.climb = null; P.crouchT = false; return; }
+  P.sta = P.sta == null ? 100 : P.sta; P.squat = P.squat || 0; P.mdir = P.mdir == null ? P.yaw : P.mdir; P.lean = P.lean || 0;
+  const swimming = !S.interior && P.z > SEA_Z + 2; P.swimming = swimming;
   let ix = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x, iz = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + joy.z; const mag = Math.min(1, hyp(ix, iz)); if (mag > 1) { ix /= mag; iz /= mag; }
   const aiming = P.aimT > 0 || mouse.rdown || wantFire(); if (wantFire()) shoot();
   const fwd = [Math.sin(cam.yaw), Math.cos(cam.yaw)], right = [-Math.cos(cam.yaw), Math.sin(cam.yaw)];
-  let dx = fwd[0] * iz + right[0] * ix, dz = fwd[1] * iz + right[1] * ix; const dl = hyp(dx, dz); const moving = dl > 0.12;
-  const run = (keys.shift || P.run) && moving && !aiming; const quiet = !!S.interior; const maxSp = quiet ? (run ? 5.2 : 2.3) : run ? 6.6 : 3.1;
-  const tgt = moving ? maxSp * Math.min(1, dl) : 0; P.spd += (tgt - P.spd) * Math.min(1, dt * 9);
-  if (moving) { dx /= dl; dz /= dl; const want = Math.atan2(dx, dz); if (!aiming) P.yaw += angDiff(P.yaw, want) * Math.min(1, dt * 12); }
+  let dx = fwd[0] * iz + right[0] * ix, dz = fwd[1] * iz + right[1] * ix; const dl = hyp(dx, dz); const moving = dl > 0.12 && !P.climb;
+  // jump input is remembered for a moment so a press just before landing still jumps
+  if (keys.space) { P.jumpBuf = 0.16; keys.space = false; } P.jumpBuf = Math.max(0, (P.jumpBuf || 0) - dt);
+  if (P.jumpBuf > 0 && P.ground && !P.climb && !swimming) { P.crouchT = false; P.vy = 5.6; P.ground = false; P.jumpBuf = 0; P.jumpAt = S.time; }
+  const crouch = !!P.crouchT && P.ground && !swimming && !P.climb;
+  // sprint with stamina: running drains it, resting refills it, empty = out of breath until some comes back
+  const wantRun = (keys.shift || P.run) && moving && !aiming && !crouch && !swimming;
+  const run = wantRun && !P.exh && P.sta > 0.4;
+  if (run && P.spd > 3.2) { P.sta = Math.max(0, P.sta - 15 * dt); P.staWait = 1.1; if (P.sta <= 0.4) { P.exh = 1; if (P.run) { P.run = false; const rb = $('#bRun'); rb && rb.classList.remove('on'); } toast('Out of breath. Catch your breath.', 'warn'); } }
+  else { P.staWait = Math.max(0, (P.staWait || 0) - dt); if (!P.staWait) P.sta = Math.min(100, P.sta + (moving ? 12 : 26) * dt * (crouch ? 1.3 : 1)); if (P.exh && P.sta >= 28) P.exh = 0; }
+  const quiet = !!S.interior; const maxSp = crouch ? (quiet ? 1.2 : 1.6) : quiet ? (run ? 5.2 : 2.3) : run ? 6.6 : (P.exh && wantRun ? 2.5 : 3.1);
+  const tgt = moving ? maxSp * Math.min(1, dl) : 0;
+  // gentle start, quick-but-soft stop; the body keeps travelling a little after you let go
+  P.spd += (tgt - P.spd) * Math.min(1, dt * (tgt > P.spd ? (run ? 4.6 : 7) : 8.5));
+  if (moving) {
+    dx /= dl; dz /= dl; const want = Math.atan2(dx, dz), dif = angDiff(P.mdir, want);
+    // turning while running makes a wide arc; a full U-turn brakes first
+    if (Math.abs(dif) > 2.3 && P.spd > 3) P.spd *= Math.max(0, 1 - dt * 4.5);
+    const tr = P.spd > 4.5 ? 4.2 : P.spd > 2.6 ? 6.5 : 11; P.mdir += dif * Math.min(1, dt * tr);
+    P.lean += (clamp(-dif * (P.spd / 6.6) * 0.5, -0.28, 0.28) - P.lean) * Math.min(1, dt * 7);
+    if (!aiming) P.yaw += angDiff(P.yaw, P.mdir) * Math.min(1, dt * 13);
+  } else P.lean += (0 - P.lean) * Math.min(1, dt * 8);
   if (aiming) P.yaw += angDiff(P.yaw, cam.yaw) * Math.min(1, dt * 16);
   if (run && P.spd > 4) P.noise = Math.max(P.noise, 60);
-  if (moving) slide(P, dx * P.spd * dt, dz * P.spd * dt, P.r); inBounds(P);
-  // jump and a solid floor: feet are always on the ground or above it
-  if (keys.space && P.ground) { P.vy = 5.4; P.ground = false; keys.space = false; } if (!P.ground) { P.vy -= 16 * dt; P.y += P.vy * dt; if (P.y <= groundY) { P.y = groundY; P.vy = 0; P.ground = true; SFX.footstep(); } } else P.y = groundY;
-  const a = P.a; a.x = P.x; a.z = P.z; a.y = P.y; a.yaw = P.yaw; a.u.armed = true; a.u.aim = lerp(a.u.aim || 0, aiming ? 1 : 0, Math.min(1, dt * 10)); a.u.pose = 'stand';
-  a.sync(); a.walkAnim(P.spd, dt, 1);
-  if (P.spd > 1.2 && P.ground) { P.stepT += dt * P.spd; if (P.stepT > (run ? 2.6 : 2.2)) { P.stepT = 0; const gr = S.interior ? 'floor' : (P.x > -300 ? 'floor' : 'grass'); SFX.footstep(gr); } }
+  if (P.climb) climbStep(dt);
+  else {
+    if (P.spd > 0.04) { const ok = slide(P, Math.sin(P.mdir) * P.spd * dt, Math.cos(P.mdir) * P.spd * dt, P.r); if (!ok && moving && !(P.pushT > 0)) P.spd *= 0.85; }
+    inBounds(P);
+    // push into something low (bench, fence, parked car) and the player climbs over it
+    if (moving && P.ground && !crouch && !swimming && !S.interior) {
+      const px = P.x + Math.sin(P.mdir) * 0.8, pz = P.z + Math.cos(P.mdir) * 0.8, b = blocked(px, pz, P.r);
+      if (b && climbable(b)) { P.pushT = (P.pushT || 0) + dt; if (P.pushT > 0.16) startClimb(b); } else P.pushT = 0;
+    } else P.pushT = 0;
+  }
+  // jump arc and landing: hard landings squash the body and take a little speed away
+  if (!P.climb) { if (!P.ground) { P.vy -= 16 * dt; P.y += P.vy * dt; if (P.y <= groundY) { const hit = -P.vy; P.y = groundY; P.vy = 0; P.ground = true; SFX.footstep(); if (hit > 3) { P.squat = clamp(hit / 6.5, 0.35, 1); P.spd *= 1 - P.squat * 0.35; P.landKick = P.squat; } } } else P.y = groundY; }
+  P.squat = Math.max(0, P.squat - dt * 4.2);
+  const a = P.a; a.x = P.x; a.z = P.z; a.y = P.y; a.yaw = P.yaw; a.u.armed = true; a.u.aim = lerp(a.u.aim || 0, aiming ? 1 : 0, Math.min(1, dt * 10));
+  a.u.pose = swimming ? 'swim' : P.climb ? 'climb' : !P.ground ? 'air' : P.squat > 0.06 ? 'land' : crouch ? 'crouch' : 'stand';
+  a.u.air = clamp(P.vy / 5.6, -1, 1); a.u.squat = P.squat; a.u.climb = P.climb ? P.climb.t / P.climb.dur : 0; P.pose = a.u.pose;
+  a.sync(); a.g.rotation.z = P.ground && !swimming ? P.lean : 0; a.walkAnim(swimming ? Math.max(P.spd, 1.2) : crouch ? P.spd * 1.5 : P.spd, dt, run ? 1.1 : 1);
+  if (P.spd > 1.2 && P.ground && !crouch) { P.stepT += dt * P.spd; if (P.stepT > (run ? 2.6 : 2.2)) { P.stepT = 0; const gr = S.interior ? 'floor' : (P.x > -300 ? 'floor' : 'grass'); SFX.footstep(gr); } }
+}
+const SEA_Z = 292.5;
+const climbable = (b) => b.car ? true : (b.hw !== undefined && b.hw <= 1.6 && b.hd <= 1.6);
+function startClimb(b) {
+  const sx = Math.sin(P.mdir), sz = Math.cos(P.mdir); let ex = null, ez = null;
+  for (let d = 1.0; d <= 5.2; d += 0.35) { const lx = P.x + sx * d, lz = P.z + sz * d; if (!blocked(lx, lz, 0.5)) { ex = lx; ez = lz; break; } }
+  P.pushT = 0; if (ex == null) return;
+  const h = b.car ? 1.2 : 0.95; P.climb = { t: 0, dur: 0.5 + hyp(ex - P.x, ez - P.z) * 0.06, sx: P.x, sz: P.z, ex, ez, h }; P.spd = Math.max(P.spd, 2.2); P.ground = false; P.vy = 0; SFX.footstep();
+}
+function climbStep(dt) {
+  const c = P.climb; c.t += dt; const k = clamp(c.t / c.dur, 0, 1), e = k * k * (3 - 2 * k);
+  P.x = c.sx + (c.ex - c.sx) * e; P.z = c.sz + (c.ez - c.sz) * e; P.y = groundY + Math.sin(Math.PI * Math.pow(k, 0.8)) * (c.h + 0.1);
+  if (k >= 1) { P.climb = null; P.ground = true; P.y = groundY; P.vy = 0; P.squat = 0.45; P.landKick = 0.3; P.spd = Math.min(P.spd, 3); SFX.footstep(); }
 }
 Zs.carDrive = null;
 

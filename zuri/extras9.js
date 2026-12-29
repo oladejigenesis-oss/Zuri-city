@@ -55,7 +55,8 @@ function envUpdate(force) {
   try { pm = pm || new T.PMREMGenerator(Z.renderer); const old = env; env = pm.fromScene(envScene(key), 0.02, 0.5, 200); old && old.dispose(); carsDirty = true; } catch { /* no env */ }
 }
 const nearOn = () => !!(rOn() && !off && !S.interior && window.__zuriQ && window.__zuriQ.level === 2);
-const rOn = () => !!(opt.refl && !(window.__zuriQ && window.__zuriQ.level === 0)); // Low level: no mirror pass (extras47 gives a cheap fake instead)
+const rOn = () => !!(opt.refl && window.__zuriQ && window.__zuriQ.level >= 2); // real mirror only on High (near you) and Ultra (everywhere); Low and Medium use the fakes in extras47
+window.__zuriReflReal = () => !!(rOn() && (!off || (window.__zuriQ && window.__zuriQ.level === 3)));
 const U3 = () => !!(window.__zuriQ && window.__zuriQ.level === 3);
 let carsDirty = true; addEventListener('zuriquality', () => { carsDirty = true; });
 function shine(g) {

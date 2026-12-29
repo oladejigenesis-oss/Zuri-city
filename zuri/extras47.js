@@ -8,8 +8,12 @@ const T = THREE, { S } = Z;
 const strong = () => !!(window.ZURI_MID || (!window.ZURI_LITE && !window.ZURI_DESKTOP && (navigator.maxTouchPoints || 0) > 0));
 const lvl = () => (window.__zuriQ ? window.__zuriQ.level : -1);
 const weakLite = () => !!(window.ZURI_LITE && !window.ZURI_MID);
-// 'fake' = Medium on a strong phone; 'cheap' = Low anywhere, or Medium on a weak lite phone; '' = off
-const mode = () => { const l = lvl(); if (l === 1 && strong()) return 'fake'; if (l === 0 || (l === 1 && weakLite())) return 'cheap'; return ''; };
+// One rule for reflections, tied to the Graphics level (phones and laptops alike):
+// Low = 'cheap' (wet road + car glass), Medium = 'fake' road shine (a weak lite phone stays 'cheap'),
+// High = real mirror near you (extras9) - on a lite phone, or if the real mirror got switched off, 'fake' instead,
+// Ultra = real mirror everywhere (extras9; 'fake' only if it got switched off). '' means extras9 is doing the real one.
+const mode = () => { const l = lvl(); if (l < 0) return ''; if (l === 0) return 'cheap'; if (l === 1) return weakLite() ? 'cheap' : 'fake'; if (window.ZURI_LITE) return 'fake'; return (window.__zuriReflReal && window.__zuriReflReal()) ? '' : 'fake'; };
+window.__zuriReflLabel = (l) => { const k = l === undefined ? lvl() : l; return k === 0 ? 'cheap shine on the wet road and car glass' : k === 1 ? (weakLite() ? 'cheap shine on the wet road and car glass' : 'fake road shine, no extra drawing') : k === 2 ? (window.ZURI_LITE ? 'fake road shine (phones use the light version on High)' : 'real mirror near you') : 'real mirror everywhere'; };
 const active = () => mode() === 'fake';
 let roads = [], pm = null, env = null, key = '', on = false, t = 0, found = false;
 function findRoads() { roads = []; Z.scene.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && o.material && o.material.map && o.material.roughness !== undefined && Math.min(o.geometry.parameters.width, o.geometry.parameters.height) === 14 && (o.material.userData.__r47 !== undefined || o.material.roughness === 0.92)) { if (o.material.userData.__r47 === undefined) o.material.userData.__r47 = { r: o.material.roughness, i: o.material.envMapIntensity, e: o.material.envMap }; roads.push(o); } }); found = roads.length > 0; }
@@ -44,7 +48,7 @@ Z.update = (dt) => {
     if (!found) findRoads(); if (!found) return;
     const hr = S.hour || 12, k = hr < 5.5 || hr > 19 ? 'n' : hr < 8 || hr > 17 ? 'd' : 'day';
     if (!on || k !== key || md !== md0) { key = k; try { build(k); } catch { return; } on = true; md0 = md; apply(true, md); glass(false); }
-    wetRoads(md); if (md === 'cheap' && gT > 1.5) { gT = 0; glass(true, md); }
+    wetRoads(md); if (gT > 1.5) { gT = 0; glass(true, md); }
   } else if (on) { on = false; md0 = ''; apply(false); glass(false); }
 };
 // medium shadows on a strong phone: same 1024 map but a slightly smaller area, so they are a bit sharper

@@ -281,7 +281,7 @@ function frame() {
   Zs.update && Zs.update(dt);
   if (!S.interior) { city.update(dt, S.hour, P); }
   const fp = S.interior ? { x: P.x, y: 0, z: P.z } : (S.mode === 'start' ? { x: 0, y: 0, z: -120 } : { x: P.x, y: 0, z: P.z }); fx.update(S.hour, fp, dt); fx.render();
-  fpsT += dt; fpsN++; if (fpsT > 2) { const avg = fpsT / fpsN; if (avg > 0.045 && !lowQ) { lowQ = true; fx.setQuality('low'); } fpsT = 0; fpsN = 0; }
+  fpsT += dt; fpsN++; if (fpsT > 2) { const avg = fpsT / fpsN; if (avg > 0.045 && !lowQ) { lowQ = true; fx.setQuality('low'); try { if (window.__zuriQ && window.__zuriQ.level === 3) window.__zuriQ.set(2, false); } catch (e) { /* none */ } } fpsT = 0; fpsN = 0; }
   Zs.fps = 1 / Math.max(dt, 0.001);
 }
 

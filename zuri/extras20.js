@@ -122,7 +122,7 @@ function adapt(dt) {
   if (acc < 4) return; const fps = frames / acc; acc = 0; frames = 0; // (dt here is game time; compare real fps through the timer below)
 }
 let last = performance.now(), ra = 0, rf = 0;
-(function loop() { const now = performance.now(), d = (now - last) / 1000; last = now; if (S.mode === 'play' && !document.hidden && d < 1) { ra += d; rf++; if (ra > 5) { const fps = rf / ra; ra = 0; rf = 0; if (fps < 22 && level < 3) { level++; degrade(level, fps); } } } requestAnimationFrame(loop); })();
+(function loop() { const now = performance.now(), d = (now - last) / 1000; last = now; if (S.mode === 'play' && !document.hidden && d < 1) { ra += d; rf++; if (ra > 5) { const fps = rf / ra; ra = 0; rf = 0; if (fps < 22 && window.__zuriQ && window.__zuriQ.level === 3) { window.__zuriQ.set(2, false); try { Z.toast('Ultra was too heavy, back to High.', 'warn'); } catch { /* none */ } } else if (fps < 22 && level < 3) { level++; degrade(level, fps); } } } requestAnimationFrame(loop); })();
 function degrade(l, fps) {
   try {
     const R = Z.renderer; const sc = Z.scene;

@@ -7,7 +7,7 @@ const T = THREE, { S, P } = Z; const ls = (k, d) => { try { const v = localStora
 let opt = { refl: ls('zuri_refl', '1') === '1', wet: ls('zuri_wet', 'rain'), neon: ls('zuri_neon', '1') === '1' };
 const save = () => { try { localStorage.setItem('zuri_refl', opt.refl ? '1' : '0'); localStorage.setItem('zuri_wet', opt.wet); localStorage.setItem('zuri_neon', opt.neon ? '1' : '0'); } catch { /* none */ } };
 const touch = matchMedia('(pointer:coarse)').matches;
-let rt = null, vcam = null, texMat = new T.Matrix4(), roads = [], wet = 0, plane = 0.03, env = null, pm = null, envKey = '', skip = 0, slow = 0, off = false;
+let rtS = 0, rt = null, vcam = null, texMat = new T.Matrix4(), roads = [], wet = 0, plane = 0.03, env = null, pm = null, envKey = '', skip = 0, slow = 0, off = false;
 const U = { tRefl: { value: null }, texMat: { value: texMat }, wet: { value: 0 }, time: { value: 0 } };
 
 /* ---------- wet road shader ---------- */
@@ -31,7 +31,7 @@ function findRoads() { roads = []; Z.scene.traverse((o) => { if (o.isMesh && o.g
 /* ---------- planar reflection ---------- */
 const N = new T.Vector3(0, 1, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), rm = new T.Matrix4(), cp = new T.Vector3();
 function reflect() {
-  const cam = Z.camera, R = Z.renderer; if (!rt) { const w = Math.round(innerWidth * (touch ? 0.35 : 0.5)), h = Math.round(innerHeight * (touch ? 0.35 : 0.5)); rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); vcam = new T.PerspectiveCamera(); U.tRefl.value = rt.texture; }
+  const cam = Z.camera, R = Z.renderer; const rs = (window.__zuriQ && window.__zuriQ.level === 3) ? 1 : (touch ? 0.35 : 0.5); if (rt && rtS !== rs) { rt.dispose(); rt = null; } if (!rt) { rtS = rs; const w = Math.round(innerWidth * rs), h = Math.round(innerHeight * rs); rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); vcam = new T.PerspectiveCamera(); U.tRefl.value = rt.texture; }
   cam.updateMatrixWorld(); cp.setFromMatrixPosition(cam.matrixWorld); const rp = v3.set(0, plane, 0); v1.subVectors(rp, cp); if (v1.dot(N) > 0) return false;
   v1.reflect(N).negate().add(rp); rm.extractRotation(cam.matrixWorld); v2.set(0, 0, -1).applyMatrix4(rm).add(cp); const tg = new T.Vector3().subVectors(rp, v2); tg.reflect(N).negate().add(rp);
   vcam.position.copy(v1); vcam.up.set(0, 1, 0).applyMatrix4(rm).reflect(N); vcam.lookAt(tg); vcam.far = cam.far; vcam.updateMatrixWorld(); vcam.projectionMatrix.copy(cam.projectionMatrix);

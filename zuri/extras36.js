@@ -5,8 +5,8 @@
 'use strict';
 const T = THREE, { S, P, hyp } = Z;
 const LITE = !!window.ZURI_LITE, MID = !!window.ZURI_MID;
-const R_HIDE = LITE ? 70 : MID ? 95 : 140;     // beyond this a person is not drawn
-const R_SIMPLE = LITE ? 22 : MID ? 30 : 42;    // beyond this a person is one simple shape
+const HIDE0 = LITE ? 70 : MID ? 95 : 140, SIMPLE0 = LITE ? 22 : MID ? 30 : 42; let R_HIDE = HIDE0, R_SIMPLE = SIMPLE0;     // beyond this a person is not drawn
+window.addEventListener('zuriquality', () => { const u = window.__zuriQ && window.__zuriQ.level === 3; R_HIDE = HIDE0 * (u ? 1.4 : 1); R_SIMPLE = SIMPLE0 * (u ? 1.5 : 1); }); // Ultra: people are drawn farther away    // beyond this a person is one simple shape
 const stand = { geo: new T.CylinderGeometry(0.26, 0.2, 1.55, 6), mats: [] };
 [0xc9486b, 0x2f6fd8, 0xf2c14e, 0x2f9a55, 0xe9e9e9, 0x333333, 0xd8342b, 0x7a3fd0].forEach((c) => stand.mats.push(new T.MeshLambertMaterial({ color: c })));
 let list = [], scanT = 0, tick = 0, stats = { far: 0, simple: 0, near: 0, total: 0 };

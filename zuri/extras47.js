@@ -1,11 +1,16 @@
-// ZURI CITY extras 47: MEDIUM level on a strong phone = a cheap "fake" road reflection and medium-sharp shadows.
+// ZURI CITY extras 47: cheap "fake" reflections with no extra render pass.
+// MEDIUM on a strong phone = fake road shine + medium-sharp shadows. LOW (and Medium on a weak lite phone) = fake reflection on the wet road and car glass only.
 // No second camera pass is drawn (that is what the real mirror on High costs). The road only gets a smooth, glossy sky sheen
 // from a tiny sky picture, so it shines a little at low angles. It switches itself off again on any other level.
 (() => {
 'use strict';
 const T = THREE, { S } = Z;
 const strong = () => !!(window.ZURI_MID || (!window.ZURI_LITE && !window.ZURI_DESKTOP && (navigator.maxTouchPoints || 0) > 0));
-const active = () => !!(window.__zuriQ && window.__zuriQ.level === 1 && strong());
+const lvl = () => (window.__zuriQ ? window.__zuriQ.level : -1);
+const weakLite = () => !!(window.ZURI_LITE && !window.ZURI_MID);
+// 'fake' = Medium on a strong phone; 'cheap' = Low anywhere, or Medium on a weak lite phone; '' = off
+const mode = () => { const l = lvl(); if (l === 1 && strong()) return 'fake'; if (l === 0 || (l === 1 && weakLite())) return 'cheap'; return ''; };
+const active = () => mode() === 'fake';
 let roads = [], pm = null, env = null, key = '', on = false, t = 0, found = false;
 function findRoads() { roads = []; Z.scene.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && o.material && o.material.map && o.material.roughness !== undefined && Math.min(o.geometry.parameters.width, o.geometry.parameters.height) === 14 && (o.material.userData.__r47 !== undefined || o.material.roughness === 0.92)) { if (o.material.userData.__r47 === undefined) o.material.userData.__r47 = { r: o.material.roughness, i: o.material.envMapIntensity, e: o.material.envMap }; roads.push(o); } }); found = roads.length > 0; }
 const SKY = { day: [[0.3, 0.52, 0.95], [0.85, 0.92, 1.0], [0.2, 0.2, 0.2]], d: [[0.2, 0.26, 0.5], [1.0, 0.55, 0.28], [0.12, 0.1, 0.1]], n: [[0.015, 0.03, 0.09], [0.07, 0.09, 0.2], [0.01, 0.01, 0.015]] };
@@ -16,23 +21,36 @@ function build(k) {
   const sc = new T.Scene(); sc.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, toneMapped: false })));
   pm = pm || new T.PMREMGenerator(Z.renderer); const old = env; env = pm.fromScene(sc, 0.04, 0.5, 200); old && old.dispose(); g.dispose();
 }
-function apply(state) {
-  roads.forEach((r) => { const m = r.material, o = m.userData.__r47; if (!o) return; if (state) { m.envMap = env.texture; m.envMapIntensity = key === 'n' ? 0.5 : key === 'd' ? 0.9 : 0.7; m.roughness = 0.5; if (m.userData.__wx) m.userData.__wx.r = 0.5; } else { m.envMap = o.e; m.envMapIntensity = o.i; m.roughness = o.r; if (m.userData.__wx) m.userData.__wx.r = o.r; } m.needsUpdate = true; });
+function wetNow() { try { return window.__weather ? Math.min(1, window.__weather.wetness()) : 0; } catch { return 0; } }
+function apply(state, md) {
+  roads.forEach((r) => { const m = r.material, o = m.userData.__r47; if (!o) return; if (state) { m.envMap = env.texture; const fk = md === 'fake'; m.envMapIntensity = fk ? (key === 'n' ? 0.5 : key === 'd' ? 0.9 : 0.7) : 0; if (fk) { m.roughness = 0.5; if (m.userData.__wx) m.userData.__wx.r = 0.5; } } else { m.envMap = o.e; m.envMapIntensity = o.i; m.roughness = o.r; if (m.userData.__wx) m.userData.__wx.r = o.r; } m.needsUpdate = true; });
 }
+// cheap mode: the road only reflects when it is wet (strength follows how wet it is); dry road stays plain
+function wetRoads(md) { const w = wetNow(), k = key === 'n' ? 0.9 : key === 'd' ? 1.1 : 1.0; roads.forEach((r) => { const m = r.material; if (!m.userData.__r47) return; m.envMapIntensity = md === 'cheap' ? w * k * 1.1 : m.envMapIntensity; if (md === 'cheap' && !window.ZURI_LITE) m.roughness = m.userData.__r47.r - 0.6 * w; }); }
+// car glass: the car body is one mesh with the glass painted in as dark colour, so the shine is on the whole body but only the dark glass areas show it clearly
+const cars = () => { const all = [...(Z.traffic ? Z.traffic() : []), ...(Z.parked ? Z.parked() : [])]; const c = Z.carObj && Z.carObj(); if (c) all.push(c); return all; };
+const glassed = [];
+function glass(state, md) {
+  if (!window.ZURI_LITE) return; // on laptops and Android the main reflection code already shines the glass
+  if (state) { for (const c of cars()) { const g = c && (c.m || c.g || c.mesh || c); if (!g || !g.traverse || g.userData.__g47 === md) continue; g.userData.__g47 = md; g.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || !m.isMeshStandardMaterial || m.userData.__gl47) continue; if (!(m.transparent || m.roughness < 0.2 || (m.vertexColors && m.roughness <= 0.3))) continue; m.userData.__gl47 = { e: m.envMap, i: m.envMapIntensity, r: m.roughness }; m.envMap = env.texture; m.envMapIntensity = 0.9; m.roughness = Math.min(m.roughness, 0.2); m.needsUpdate = true; glassed.push(m); } }); } }
+  else { while (glassed.length) { const m = glassed.pop(), o = m.userData.__gl47; if (o) { m.envMap = o.e; m.envMapIntensity = o.i; m.roughness = o.r; m.needsUpdate = true; delete m.userData.__gl47; } } cars().forEach((c) => { const g = c && (c.m || c.g || c.mesh || c); g && g.userData && delete g.userData.__g47; }); }
+}
+let md0 = '', gT = 0;
 const prev = Z.update;
 Z.update = (dt) => {
-  prev && prev(dt); t += dt; if (t < 0.5) return; t = 0;
-  const want = active() && !S.interior;
+  prev && prev(dt); t += dt; gT += dt; if (t < 0.5) return; t = 0;
+  const md = mode(), want = !!md && !S.interior;
   if (want) {
     if (!found) findRoads(); if (!found) return;
     const hr = S.hour || 12, k = hr < 5.5 || hr > 19 ? 'n' : hr < 8 || hr > 17 ? 'd' : 'day';
-    if (!on || k !== key) { key = k; try { build(k); } catch { return; } on = true; apply(true); }
-  } else if (on) { on = false; apply(false); }
+    if (!on || k !== key || md !== md0) { key = k; try { build(k); } catch { return; } on = true; md0 = md; apply(true, md); glass(false); }
+    wetRoads(md); if (md === 'cheap' && gT > 1.5) { gT = 0; glass(true, md); }
+  } else if (on) { on = false; md0 = ''; apply(false); glass(false); }
 };
 // medium shadows on a strong phone: same 1024 map but a slightly smaller area, so they are a bit sharper
 window.addEventListener('zuriquality', () => {
-  if (!strong() || !window.__zuriQ || window.__zuriQ.level !== 1) return;
-  Z.scene.traverse((o) => { if (o.isDirectionalLight && o.shadow && o.shadow.camera && Math.abs(o.shadow.camera.right) <= 60 && o.castShadow) { Object.assign(o.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 }); o.shadow.camera.updateProjectionMatrix(); } });
+  const l = lvl(), ext = (l === 1 && strong()) ? 16 : (l === 1 && weakLite()) ? 12 : 0; if (!ext) return;
+  Z.scene.traverse((o) => { if (o.isDirectionalLight && o.shadow && o.shadow.camera && Math.abs(o.shadow.camera.right) <= 60 && o.castShadow) { Object.assign(o.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); o.shadow.camera.updateProjectionMatrix(); } });
 });
-window.__extras47 = { active, strong, get on() { return on; } };
+window.__extras47 = { active, strong, mode, get on() { return on; } };
 })();

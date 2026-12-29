@@ -7,7 +7,6 @@
 const Q = window.__zuriQ; if (!Q) return;
 const { S } = Z, NAMES = ['Low', 'Medium', 'High', 'Ultra'];
 const ls = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, lset = (k, v) => { try { localStorage.setItem(k, v); } catch { /* none */ } };
-if (Q.cfg.man) return;
 const soft = () => { try { const gl = Z.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''); } catch { return false; } };
 const say = (q, why) => { try { Z.toast('Graphics set to ' + NAMES[q] + (why || ' for this device') + '. You can change it in the pause menu.', 'good'); } catch { /* none */ } };
 // average frame rate over `sec` seconds of real play, after skipping the first `skip` seconds
@@ -28,15 +27,29 @@ function tryUltra(fps) {
   measure(4, 2, (f2) => { lset('zuri_qult', '1'); if (Q.cfg.man || Q.cfg.q !== 3) return; if (f2 < 30) { Q.set(2, false); say(2, ' (Ultra was not smooth enough)'); } });
 }
 Q.tryUltra = tryUltra; // exposed so the automatic tests can call it
-const done = ls('zuri_qdone') === '1', ultDone = ls('zuri_qult') === '1';
-if (!done) {
-  measure(5, 3, (fps) => {
-    let q = Q.cfg.q;
-    if (fps < 18) q = 0; else if (fps < 34) q = Math.min(q, 1); else if (window.ZURI_LITE) q = Math.min(Math.max(q, 1), window.ZURI_MID ? 2 : 1);
-    if (q !== Q.cfg.q) { Q.set(q, false); say(q); }
-    lset('zuri_qdone', '1'); if (!ultDone) tryUltra(fps); else lset('zuri_qult', '1');
-  });
-} else if (!ultDone && window.ZURI_DESKTOP && Q.cfg.q === 2) {
-  measure(5, 3, tryUltra); // a desktop player who already has a saved game gets the Ultra check once
-} else lset('zuri_qult', '1');
+function decide(fps) {
+  let q = Q.cfg.q;
+  if (fps < 18) q = 0; else if (fps < 34) q = Math.min(q, 1); else if (window.ZURI_LITE) q = Math.min(Math.max(q, 1), window.ZURI_MID ? 2 : 1);
+  if (q !== Q.cfg.q) { Q.set(q, false); say(q); }
+  lset('zuri_qdone', '1'); tryUltra(fps);
+}
+// the "Auto" button in Settings: forget a manual choice, start from this device's normal level, time it again, and pick
+Q.auto = () => {
+  delete Q.cfg.man; Q.set(window.ZURI_LITE ? 1 : 2, false);
+  try { Z.toast('Auto: checking your device for a few seconds...', 'good'); } catch { /* none */ }
+  measure(5, 3, decide);
+};
+if (!Q.cfg.man) {
+  const done = ls('zuri_qdone') === '1', ultDone = ls('zuri_qult') === '1';
+  if (!done) {
+    measure(5, 3, (fps) => {
+      let q = Q.cfg.q;
+      if (fps < 18) q = 0; else if (fps < 34) q = Math.min(q, 1); else if (window.ZURI_LITE) q = Math.min(Math.max(q, 1), window.ZURI_MID ? 2 : 1);
+      if (q !== Q.cfg.q) { Q.set(q, false); say(q); }
+      lset('zuri_qdone', '1'); if (!ultDone) tryUltra(fps); else lset('zuri_qult', '1');
+    });
+  } else if (!ultDone && window.ZURI_DESKTOP && Q.cfg.q === 2) {
+    measure(5, 3, tryUltra); // a desktop player who already has a saved game gets the Ultra check once
+  } else lset('zuri_qult', '1');
+}
 })();

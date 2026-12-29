@@ -123,14 +123,16 @@ function adapt(dt) {
 }
 let last = performance.now(), ra = 0, rf = 0;
 (function loop() { const now = performance.now(), d = (now - last) / 1000; last = now; if (S.mode === 'play' && !document.hidden && d < 1) { ra += d; rf++; if (ra > 5) { const fps = rf / ra; ra = 0; rf = 0; if (fps < 22 && window.__zuriQ && window.__zuriQ.level === 3) { window.__zuriQ.set(2, false); try { Z.toast('Ultra was too heavy, back to High.', 'warn'); } catch { /* none */ } } else if (fps < 22 && level < 3) { level++; degrade(level, fps); } } } requestAnimationFrame(loop); })();
+// the player's own cars (the one you drive, the starter car, any car you own) are never hidden or simplified
+const mine = (c) => !!c && (c === S.inCar || c === Z.starter || c.owned || c.mine);
 function degrade(l, fps) {
   try {
     const R = Z.renderer; const sc = Z.scene;
     if (l === 1) { sc && sc.traverse((o) => { if (o.isDirectionalLight && o.castShadow) { o.castShadow = false; } }); if (R && R.shadowMap) R.shadowMap.enabled = false; Z.toast('Slow device: shadows turned off to keep it smooth.', 'warn'); }
     else if (l === 2) { if (R) { R.setPixelRatio(0.75); R.setSize(innerWidth, innerHeight, false); } Z.toast('Slow device: lower resolution for speed.', 'warn'); }
-    else if (l === 3) { for (const c of [...(Z.parked ? Z.parked() : [])]) { if (c.m && hyp(c.x - P.x, c.z - P.z) > 60) c.m.visible = false; } window.__zuriFar = 60; Z.toast('Slow device: far cars hidden.', 'warn'); }
+    else if (l === 3) { for (const c of [...(Z.parked ? Z.parked() : [])]) { if (c.m && !mine(c) && hyp(c.x - P.x, c.z - P.z) > 60) c.m.visible = false; } window.__zuriFar = 60; Z.toast('Slow device: far cars hidden.', 'warn'); }
   } catch { /* none */ }
 }
-setInterval(() => { if (level >= 3 && S.mode === 'play') for (const c of [...(Z.parked ? Z.parked() : []), ...(Z.traffic ? Z.traffic() : [])]) { if (c.m && c !== S.inCar) c.m.visible = hyp(c.x - P.x, c.z - P.z) < 70; } }, 1000);
+setInterval(() => { if (level >= 3 && S.mode === 'play') for (const c of [...(Z.parked ? Z.parked() : []), ...(Z.traffic ? Z.traffic() : [])]) { if (c.m && !mine(c)) c.m.visible = hyp(c.x - P.x, c.z - P.z) < 70; } }, 1000);
 window.__extras20 = { begin, end, userSays, offline, get chat() { return chat; }, get level() { return level; } };
 })();

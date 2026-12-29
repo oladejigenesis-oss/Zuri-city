@@ -18,7 +18,8 @@ Z.update = ((prev) => (dt) => {
     const m = c && c.m, d = m && m.userData && m.userData.car; if (!d) continue; mats(c);
     const dist = hyp(c.x - P.x, c.z - P.z), real = !!m.userData.real;
     if (frame || dist < R_NEAR) {
-      const near = dist < (d.nearOn ? R_NEAR + 6 : R_NEAR) && !real && m.visible !== false;
+      const own = c === S.inCar || c === Z.starter || c.owned || c.mine; // the player's own cars always keep wheels and the smooth body
+      const near = (own || dist < (d.nearOn ? R_NEAR + 6 : R_NEAR)) && !real && m.visible !== false;
       if (near !== d.nearOn) { d.nearOn = near; d.wg.visible = near; d.body.geometry = near ? d.near : d.far; }
       if (real) d.wg.visible = false;
     }

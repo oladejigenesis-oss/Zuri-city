@@ -38,9 +38,10 @@ function update(dt) {
   let far = 0, simple = 0, near = 0;
   for (const L of list) {
     const g = L.g, d = hyp(g.position.x - cx, g.position.z - cz);
-    const isFar = d > R_HIDE && !g.userData.__lodKeep, isSimple = !isFar && d > R_SIMPLE && !g.userData.__lodKeep;
+    const keep = !!g.userData.__lodKeep || (Z.partner && Z.partner.g === g); // Jason/Lucia are always drawn in full detail, at any distance
+    const isFar = d > R_HIDE && !keep, isSimple = !isFar && d > R_SIMPLE && !keep;
     // hysteresis so nobody flickers on the edge
-    const f = L.far ? d > R_HIDE - 6 : isFar, sm = L.simple ? d > R_SIMPLE - 4 && !f : isSimple;
+    const f = L.far ? d > R_HIDE - 6 && !keep : isFar, sm = L.simple ? d > R_SIMPLE - 4 && !f && !keep : isSimple;
     if (f !== L.far) { L.far = f; g.__lodFar = f; }
     if (sm !== L.simple) {
       L.simple = sm; if (L.inner) L.inner.__lodSimple = sm; if (sm || L.st) standIn(L).visible = sm; setShadow(L, !sm);

@@ -230,11 +230,13 @@ function build(scene) {
   const foam = new T.Mesh(new T.PlaneGeometry(1500, 3), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); foam.rotation.x = -Math.PI / 2; foam.position.set(0, 0.04, 292.5); root.add(foam);
   // lamp light pool (4 real lights that hop to the nearest street lamps at night)
   const pool = []; for (let k = 0; k < 4; k++) { const l = new T.PointLight(lin(0xffc476), 0, 26, 1.5); root.add(l); pool.push(l); }
+  // Ultra: ten real lamp lights instead of four (added and removed when the level changes)
+  const syncLamps = () => { const u = !!(window.__zuriQ && window.__zuriQ.level === 3); while (u && pool.length < 10) { const l = new T.PointLight(lin(0xffc476), 0, 30, 1.5); root.add(l); pool.push(l); } while (!u && pool.length > 4) { const l = pool.pop(); root.remove(l); } }; addEventListener('zuriquality', syncLamps); syncLamps();
   out.update = (dt, hour, p) => {
     const el = Math.sin(((hour - 6) / 12) * Math.PI), night = T.MathUtils.clamp((0.1 - el) * 6, 0, 1);
     carMat && (lightMat.color.setScalar(1.2 + night * 3)); seaTex.offset.x += dt * 0.004; seaTex.offset.y += dt * 0.002;
-    const near = []; for (const [x, z] of out.lampPos) { const d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < 2500) near.push([d, x, z]); } near.sort((a, b) => a[0] - b[0]);
-    pool.forEach((l, k) => { const n = near[k]; if (n) { l.position.set(n[1], 5.2, n[2]); l.intensity = 2.6 * night; } else l.intensity = 0; });
+    const near = []; for (const [x, z] of out.lampPos) { const d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < 4900) near.push([d, x, z]); } near.sort((a, b) => a[0] - b[0]);
+    pool.forEach((l, k) => { const n = near[k]; if (n) { l.position.set(n[1], 5.2, n[2]); l.intensity = (pool.length > 4 ? 3.0 : 2.6) * night; } else l.intensity = 0; });
   };
   out.signs = signs;
   return out;

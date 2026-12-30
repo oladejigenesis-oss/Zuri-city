@@ -30,7 +30,10 @@ function loadOne(key, url, onProg) {
           o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
           o.frustumCulled = false;
         });
-        lib[key] = { scene: gltf.scene, bones };
+        // VRM blend shape groups (blink, mouth vowels, joy, sorrow...) -> morph target index + weight. The face morph targets in these files
+        // are numbered, not named, so facial animation must go through this table.
+        const blend = {}; try { for (const g of (vrm.blendShapeMaster && vrm.blendShapeMaster.blendShapeGroups) || []) { const k = (g.presetName && g.presetName !== 'unknown' ? g.presetName : g.name || '').toLowerCase(); if (k && g.binds) blend[k] = g.binds.map((b) => ({ index: b.index, weight: (b.weight == null ? 100 : b.weight) / 100 })); } } catch (e) { /* none */ }
+        lib[key] = { scene: gltf.scene, bones, blend };
         resolve();
       } catch (e) { reject(e); }
     }, (ev) => onProg && onProg(ev), reject);
@@ -99,7 +102,12 @@ function make(o) {
   let gun = null; if (B.rightHand) { gun = new T.Group(); const gm = new T.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.8 }); const bd = new T.Mesh(new T.BoxGeometry(0.025, 0.04, 0.16), gm), gr = new T.Mesh(new T.BoxGeometry(0.022, 0.07, 0.03), gm); gr.position.set(0, -0.05, 0.05); bd.position.set(0, 0, -0.04); gun.add(bd, gr); gun.position.set(0, -0.03, 0); gun.visible = false; B.rightHand.add(gun); u.gun = gun; }
   let blink = 2 + Math.random() * 3, blinkV = 0, t0 = Math.random() * 10, jaw = 0, hipDropCur = 0;
   const hipsRest = B.hips ? B.hips.position.clone() : null;
-  const morph = (name, v) => { for (const m of faceMeshes) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = v; } };
+  const BL = src.blend || {}, ALIAS = { Fcl_EYE_Close: 'blink', Fcl_MTH_A: 'a', Fcl_MTH_I: 'i', Fcl_MTH_U: 'u', Fcl_MTH_E: 'e', Fcl_MTH_O: 'o', Fcl_ALL_Joy: 'joy', Fcl_ALL_Sorrow: 'sorrow', Fcl_ALL_Fun: 'fun', Fcl_ALL_Angry: 'angry' };
+  const morph = (name, v) => {
+    const bs = BL[ALIAS[name] || String(name).toLowerCase()];
+    if (bs) { for (const m of faceMeshes) { if (!m.morphTargetInfluences) continue; for (const b of bs) if (b.index < m.morphTargetInfluences.length) m.morphTargetInfluences[b.index] = v * b.weight; } return; }
+    for (const m of faceMeshes) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = v; }
+  };
   const curl = (c, thumb) => ['left', 'right'].forEach((sd) => { const s = sd === 'left' ? 1 : -1; FING.forEach((f, i) => { const k = f.startsWith('Thumb') ? thumb : c * (f.endsWith('Proximal') ? 0.9 : f.endsWith('Intermediate') ? 1.15 : 0.8); rot(sd + f, 0, 0, s * k); }); });
 
   // lip sync: every spoken word becomes a short run of vowel mouth shapes (A, I, U, E, O) in time with the voice
@@ -112,7 +120,7 @@ function make(o) {
     for (const k in lipCur) { const want = tgt && tgt.v === k ? tgt.amp : 0; lipCur[k] += (want - lipCur[k]) * Math.min(1, dt * 22); } u.vis = lipCur;
   };
   u.sync = (dt) => {
-    t0 += dt; const P = u.pose, br = Math.sin(t0 * 1.6) * 0.012, sp = u.speed;
+    t0 += dt; const P = u.pose, ex = u.exert || 0, br = Math.sin(t0 * (1.6 + ex * 3.4)) * (0.012 + ex * 0.034), sp = u.speed;
     let hipDrop = 0; inner.rotation.x = u.tilt || 0; inner.position.y = base + (u.lift || 0);
     const gunOut = u.armed || u.aim > 0.05; if (gun) gun.visible = !!gunOut;
     if (P === 'sit' || P === 'kneel') {
@@ -141,7 +149,8 @@ function make(o) {
         const a = u.aim; rot('leftUpperArm', -u.armL.rotation.x + a * 1.3, 0, 1.12 - a * 0.7); rot('rightUpperArm', -u.armR.rotation.x * (1 - a) + a * 1.5, 0, -1.12 + a * 1.05);
         rot('leftLowerArm', a * -0.7, 0, 0.12 + a * 0.2); rot('rightLowerArm', 0, 0, -0.12);
       }
-      rot('spine', br, 0, 0); rot('chest', br * 1.5, 0, 0); rot('neck', 0, u.head.rotation.y * 0.5, 0); rot('head', 0, u.head.rotation.y * 0.5, 0);
+      if (u.wipe > 0.01 && !(u.aim > 0.05) && P === 'stand') { const w = u.wipe, sw = Math.sin(t0 * 13) * 0.14 * w; rot('rightUpperArm', -2.6 * w, 0, -1.12 * (1 - w) - 2.0 * w + sw); rot('rightLowerArm', -2.25 * w, -1.6 * w, -0.12 + sw * 0.5); } // elbow up, hand to the forehead (found by measuring the hand-to-forehead distance)
+      rot('spine', br, 0, 0); rot('chest', br * 1.5, 0, 0); rot('neck', u.wipe > 0.01 ? -0.18 * u.wipe : 0, u.head.rotation.y * 0.5, 0); rot('head', u.wipe > 0.01 ? -0.12 * u.wipe : 0, u.head.rotation.y * 0.5, 0);
       if (P === 'crouch' || P === 'land') {
         // knees bent, back leaning forward; a landing is the same squat that eases back up
         const q = P === 'land' ? Math.min(1, u.squat || 0) : 1; hipDrop = (P === 'land' ? 0.36 : 0.42) * q;
@@ -168,13 +177,13 @@ function make(o) {
     if (hipsRest && B.hips) B.hips.position.set(hipsRest.x, hipsRest.y - hipDropCur, hipsRest.z);
     const pg = u.belly.scale.x > 0.5; if (B.spine) B.spine.scale.set(pg ? 1.04 : 1, 1, pg ? 1.25 : 1);
     // hair flows back and flutters when moving
-    for (const h of hairBones) { const f = (1 + h.d * 0.7) * 0.08, ax = -(sp * 0.9) * f * 1.6 + Math.sin(t0 * 2 + h.ph) * 0.01, az = Math.sin(t0 * 9 + h.ph + h.d) * f * sp * 0.9; qx.setFromAxisAngle(X, ax); qz.setFromAxisAngle(Z, az); h.b.quaternion.copy(qx).multiply(qz).multiply(h.q); }
-    blink -= dt; if (blink < 0) { blinkV = 1; blink = 2.5 + Math.random() * 3.5; } blinkV = Math.max(0, blinkV - dt * 7);
-    morph('Fcl_EYE_Close', Math.max(Math.sin(blinkV * Math.PI), u.eyesShut || 0));
-    jaw += (u.talk - jaw) * Math.min(1, dt * 14); lipUpdate(dt); if (u.vis) { morph('Fcl_MTH_A', u.vis.A); morph('Fcl_MTH_I', u.vis.I); morph('Fcl_MTH_U', u.vis.U); morph('Fcl_MTH_E', u.vis.E); morph('Fcl_MTH_O', u.vis.O); } else { morph('Fcl_MTH_A', 0); morph('Fcl_MTH_I', 0); morph('Fcl_MTH_U', 0); morph('Fcl_MTH_E', 0); morph('Fcl_MTH_O', 0); }
+    const wd = u.wind || 0; for (const h of hairBones) { const f = (1 + h.d * 0.7) * 0.08, ax = -(sp * 0.9) * f * 1.6 + Math.sin(t0 * 2 + h.ph) * 0.01 - wd * f * 0.9 * (0.65 + 0.35 * Math.sin(t0 * 1.7 + h.ph)), az = Math.sin(t0 * 9 + h.ph + h.d) * f * sp * 0.9 + Math.sin(t0 * (3 + wd * 3) + h.ph + h.d * 0.8) * f * wd * 0.55; qx.setFromAxisAngle(X, ax); qz.setFromAxisAngle(Z, az); h.b.quaternion.copy(qx).multiply(qz).multiply(h.q); }
+    blink -= dt; if (blink < 0) { blinkV = 1; blink = (2.5 + Math.random() * 3.5) / (1 + (u.bright || 0) * 1.3 + ex * 0.8); } blinkV = Math.max(0, blinkV - dt * 7);
+    morph('Fcl_EYE_Close', Math.max(Math.sin(blinkV * Math.PI), u.eyesShut || 0, u.squint || 0)); morph('Fcl_ALL_Fun', (u.squint || 0) * 0.3);
+    jaw += (u.talk - jaw) * Math.min(1, dt * 14); lipUpdate(dt); if (u.vis) { morph('Fcl_MTH_A', u.vis.A); morph('Fcl_MTH_I', u.vis.I); morph('Fcl_MTH_U', u.vis.U); morph('Fcl_MTH_E', u.vis.E); morph('Fcl_MTH_O', u.vis.O); } else { morph('Fcl_MTH_A', ex > 0.05 ? ex * 0.2 * (0.5 + 0.5 * Math.sin(t0 * (4 + ex * 4))) : 0); morph('Fcl_MTH_I', 0); morph('Fcl_MTH_U', 0); morph('Fcl_MTH_E', 0); morph('Fcl_MTH_O', 0); }
     morph('Fcl_ALL_Joy', u.mood > 0 ? u.mood : 0); morph('Fcl_ALL_Sorrow', u.mood < 0 ? -u.mood : 0);
   };
-  u.sync(0.016);
+  u.morph = morph; u.sync(0.016);
   root.userData = u; root.scale.setScalar(sc);
   return root;
 }

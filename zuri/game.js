@@ -131,15 +131,18 @@ function shoot() {
   const end = camera.position.clone().add(dir.clone().multiplyScalar(60)); const geo = new T.BufferGeometry().setFromPoints([o, end]); const ln = new T.Line(geo, new T.LineBasicMaterial({ color: new T.Color(3, 2.4, 1) })); scene.add(ln); setTimeout(() => { scene.remove(ln); geo.dispose(); }, 50);
   // hit test against people along the ray
   let best = null, bd = 1e9; for (const n of [...npcs, ...cops, ...(Zs.extra || [])]) { if (!n.g.visible || n.fall > 0) continue; const vx = n.x - camera.position.x, vz = n.z - camera.position.z, vy = n.y + 1.0 - camera.position.y, t = vx * dir.x + vy * dir.y + vz * dir.z; if (t < 1 || t > W.range) continue; const px2 = camera.position.x + dir.x * t, py = camera.position.y + dir.y * t, pz2 = camera.position.z + dir.z * t; if (hyp(px2 - n.x, pz2 - n.z) < W.rad && py > n.y && py < n.y + 1.9 && t < bd) { bd = t; best = n; } }
-  if (best && best.kind === 'npc') { best.fall = 3; wanted(2); VOICE.speak(best.female ? 'npcf' : 'npcm', 'Ah!'); }
+  if (best && best.kind === 'npc') { best.fall = 3; wanted(2, 'shotNpc'); VOICE.speak(best.female ? 'npcf' : 'npcm', 'Ah!'); } else if (best && (best.kind === 'cop' || best.police)) { best.fall = 3; wanted(4, 'killcop'); }
   // everyone nearby panics ("Ewo! Chineke!")
   let said = false; for (const n of npcs) if (n.vis && hyp(n.x - P.x, n.z - P.z) < 30 && n.fall <= 0) { n.panic = 6; const a = Math.atan2(n.x - P.x, n.z - P.z); n.flee = [Math.sin(a), Math.cos(a)]; if (!said && n.sayCd === 0 && hyp(n.x - P.x, n.z - P.z) < 18) { said = true; n.sayCd = 6; say(n.female ? 'npcf' : 'npcm', pick(['Ewo! Chineke!', 'Ah! Ah! Gun! Run!', 'Chai! Somebody help!']), n); } }
-  if (!S.interior) wanted(1);
+  if (!S.interior) wanted(1, 'gunshot');
   if (S.ammo === 0 && S.reserve > 0) setTimeout(reload, 400);
 }
 function reload() { if (P.reloadT > 0 || S.ammo >= WEAPONS[S.weapon || 0].mag || S.reserve <= 0) return; P.reloadT = 1.6; SFX.reload(); toast('Reloading...'); }
 function finishReload() { const need = WEAPONS[S.weapon || 0].mag - S.ammo, take = Math.min(need, S.reserve); S.ammo += take; S.reserve -= take; }
-function wanted(n) { S.wanted = Math.min(5, Math.max(S.wanted, n)); S.wantedT = 30; Zs.onWanted && Zs.onWanted(); }
+function wantedRaw(n) { S.wanted = Math.min(5, Math.max(S.wanted, n)); S.wantedT = 30; Zs.onWanted && Zs.onWanted(); }
+// `why` says what the player did, so the Police Mode setting (extras49) can decide whether the police react at all
+function wanted(n, why) { if (Zs.policeGate && Zs.policeGate(n, why || 'unknown') === false) return; wantedRaw(n); }
+Zs.wantedRaw = wantedRaw;
 Zs.wanted = wanted; Zs.shoot = shoot; Zs.reload = reload;
 
 function playerUpdate(dt) {
@@ -221,7 +224,7 @@ function carDrive(dt) {
   const dx = Math.sin(c.yaw) * c.v * dt, dz = Math.cos(c.yaw) * c.v * dt; const nx = c.x + dx, nz = c.z + dz; const hit = blocked(nx, nz, 1.3) && blocked(nx, nz, 1.3);
   if (hit && Math.abs(c.v) > 1) { if (Math.abs(c.v) > 6) { SFX.crash(); Zs.onLoud && Zs.onLoud('crash'); Zs.onHurt && Zs.onHurt(Math.abs(c.v) * 1.5); P.noise = 100; } c.v *= -0.35; } else { c.x = nx; c.z = nz; }
   const B = city.BOUNDS; c.x = clamp(c.x, B.x0, B.x1); c.z = clamp(c.z, B.z0, B.z1);
-  for (const n of npcs) if (n.vis && n.fall <= 0 && hyp(n.x - c.x, n.z - c.z) < 1.8 && Math.abs(c.v) > 5) { n.fall = 3; wanted(2); say(n.female ? 'npcf' : 'npcm', 'Ewo! Chineke!', n); }
+  for (const n of npcs) if (n.vis && n.fall <= 0 && hyp(n.x - c.x, n.z - c.z) < 1.8 && Math.abs(c.v) > 5) { n.fall = 3; wanted(2, 'runover'); say(n.female ? 'npcf' : 'npcm', 'Ewo! Chineke!', n); }
   setCar(c); P.x = c.x; P.z = c.z; P.yaw = c.yaw; P.spd = Math.abs(c.v); SFX.engine.update(Math.min(1, Math.abs(c.v) / 30), Math.max(0, thr));
   c.m.rotation.z = lerp(c.m.rotation.z, -steer * clamp(c.v / 40, -1, 1) * 0.04, 0.1);
 }

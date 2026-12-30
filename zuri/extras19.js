@@ -102,7 +102,7 @@ function enter() { const s = run.steps[run.i]; if (!s) return; run.t = 0; run.ho
   if (s.k === 'choice') { run.lock = true; const CP = window.__camp; if (!CP) { run.steps.splice(run.i, 1); return enter(); } CP.choose(run, s, (branch) => { run.steps.splice(run.i, 1, ...branch); if (s.skip && branch.length) { const at = run.i + branch.length; if (run.steps[at] && run.steps[at].k === 'targets') run.steps.splice(at, 1); } run.lock = false; if (run.i >= run.steps.length) return win(); enter(); }); return; }
   if (s.k === 'targets') { run.tg = []; const list = (Z.npcs ? Z.npcs() : []).filter((n) => n && n.g && !n.fall).slice(0, s.n), d = doorOf(s.d);
     list.forEach((n, k) => { n.x = d.x + Math.cos(k * 2) * 7 + rnd(-2, 2); n.z = d.z + Math.sin(k * 2) * 7 + rnd(-2, 2); n.__tgt = true; n.__tfall = false; n.name = 'Target'; run.tg.push(n); const E = window.__extras18; try { E && E.trait(n) && (E.trait(n).t = 'hothead'); E && E.startFight(n); } catch { /* none */ } }); run.need = run.tg.length; }
-  if (s.k === 'wanted') { S.wanted = Math.max(S.wanted, s.n); S.wantedT = 40; try { Z.onWanted && Z.onWanted(); } catch { /* none */ } Z.toast('ALARM! Police wanted level ' + s.n, 'warn'); }
+  if (s.k === 'wanted') { Z.wanted(s.n, 'story'); S.wantedT = 40; Z.toast('ALARM! Police wanted level ' + s.n, 'warn'); }
   if (s.k === 'pay' && !s.done) { s.done = true; S.money = Math.max(0, S.money + s.v); Z.toast((s.v < 0 ? 'You paid $' + (-s.v) : 'You got $' + s.v), s.v < 0 ? 'warn' : 'good'); }
   refreshWp(); if (s.t) Z.toast(s.t, 'good'); }
 function next() { run.i++; if (run.i >= run.steps.length) return win(); enter(); }

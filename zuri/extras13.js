@@ -59,7 +59,7 @@ async function story(dt) {
     if (S.inCar || hyp(P.x - m.x, P.z - m.z) > 8) { st.hold = Math.max(0, st.hold - dt * 2); } else st.hold += dt;
     if (st.hold >= 7) { st.lock = true; Z.setWaypoint && Z.clearWaypoint();
       say(cur() === 'Lucia' ? 'Lucia' : 'Jason', cur() === 'Lucia' ? 'It is open... wait. It is empty. The safe was already open!' : 'Safe is open... and it is empty. Lucia, somebody got here first!', P.a); await sleep(4200);
-      Z.toast('ALARM! The guard called the police!', 'warn'); Z.wanted(4); S.money += 25000; Z.toast('You grabbed a bag of cash: $25,000', 'good');
+      Z.toast('ALARM! The guard called the police!', 'warn'); Z.wanted(4, 'story'); S.money += 25000; Z.toast('You grabbed a bag of cash: $25,000', 'good');
       say(other(), 'It is a setup! Run, run, run! Back to the car!', partner); await sleep(3800); st.lock = false; finishStep(5); obj('Escape! Lose the police', null); }
   }
   else if (st.step === 5 && S.wanted === 0) { st.lock = true; say('Lucia', 'We lost them. Go to the safehouse, now. We need to see what is in that bag.', null); await sleep(4800); st.lock = false; finishStep(6); obj('Go to the safehouse (Your Home)', 'home'); }

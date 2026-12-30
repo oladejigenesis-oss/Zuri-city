@@ -160,7 +160,7 @@ async function enterBank() {
 }
 function alarmOn(why) {
   if (bank.alarm || S.interior !== 'bank') return; bank.alarm = true; bank.alarmT = 0; $('#alarm').hidden = false; $('#stealth').querySelector('span').textContent = 'LOUD!'; SFX.siren(); bank.sirenT = 0;
-  Z.toast('ALARM! The police are on the way!', 'warn'); Z.wanted(3);
+  Z.toast('ALARM! The police are on the way!', 'warn'); Z.wanted(3, 'story');
   bank.guards.forEach((e) => { e.chase = true; });
   setTimeout(() => { if (!bank.alarm || S.interior !== 'bank') return; for (let k = 0; k < 2; k++) { let e = bank.cops[k]; if (!e) { e = Z.person({ female: false, skin: pick([0x6b4128, 0x8d5a3a]), shirt: 0x3a6fd0, hair: 0x15110f, pants: 0x2b3a5c, scale: 1.03 }); e.nm = 'Police'; e.r = 0.45; e.kind = 'guard'; bank.cops[k] = e; } e.g.visible = true; e.place(bank.exit.x + k * 1.2, bank.exit.z + 0.2, Math.PI); e.u.armed = true; e.chase = true; e.caught = 0; if (!bank.guards.includes(e)) bank.guards.push(e); } Z.extra = bank.extra.concat(bank.guards); SFX.door(); Z.say('cop', 'Police! Nobody move! Hands up!', bank.cops[0], 'Police'); }, 2200);
   Z.say('guard', pick(['Hey! Stop right there!', 'Ewo! Thief! Somebody stop him!', 'Alarm! Alarm! Get down!']), bank.guards[0], 'Guard'); bank.why = why;

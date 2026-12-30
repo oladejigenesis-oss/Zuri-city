@@ -55,7 +55,7 @@ const say = (text, name) => Z.say(m ? m.contact.v : 'staff', text.replace('{n}',
 function wp(s) { Z.setWaypoint(s.x, s.z, s.text); }
 function enterStep() {
   const s = m.steps[m.i]; s.t = s.limit * (m.twist === 'timed' ? 0.75 : 1); s.phase = 0;
-  if (s.kind === 'lose') { S.wanted = 3; S.wantedT = 20; SFX.siren(); Z.toast('The police are onto you!', 'warn'); const h = placeFrom({ x: P.x, z: P.z }, 120, 300); s.x = h.x; s.z = h.z; s.name = h.name; s.text = 'Lose the police! Hide near ' + h.name; s.zeroT = 0; }
+  if (s.kind === 'lose') { Z.wanted(3, 'mission'); S.wantedT = 20; SFX.siren(); Z.toast('The police are onto you!', 'warn'); const h = placeFrom({ x: P.x, z: P.z }, 120, 300); s.x = h.x; s.z = h.z; s.name = h.name; s.text = 'Lose the police! Hide near ' + h.name; s.zeroT = 0; }
   if (s.kind === 'stealth') Z.toast('Quiet zone: walk, do not run, do not shoot.', 'good');
   wp(s); wpT = 0; bar.hidden = false;
 }

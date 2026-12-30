@@ -73,7 +73,7 @@ function taunt(n) {
   else { say(n, pick(['That was rude. Go and meet your mother.', 'You are very rude, you know that?'])); mode(n, 'flee', 3); }
 }
 function rob(n) {
-  const tr = trait(n); bump(4, 0); if (!witness(25, n)) { /* only the victim saw */ } else Z.wanted(1);
+  const tr = trait(n); bump(4, 0); if (!witness(25, n)) { /* only the victim saw */ } else Z.wanted(1, 'punch');
   if (tr.t === 'hothead' && tr.armed) { say(n, 'You picked the wrong person!'); startFight(n); return; }
   const cash = Math.min(S.money || 0, Math.floor(rnd(30, 220))); say(n, tr.t === 'coward' ? 'Take it, take it! Please!' : 'Fine. Here. Take it.'); S.money += cash; Z.toast('You took $' + cash, 'warn'); mode(n, 'flee', 7);
 }
@@ -155,7 +155,7 @@ function police(dt) {
     if (!any && !seen) { calmT += dt; if (calmT > 6) { S.wanted = 0; Z.toast("You've lost the police.", 'good'); hot = { x: P.x, z: P.z, t: 45 }; calmT = 0; } } else calmT = 0;
     if (cur() === 'Lucia') S.wantedT = Math.max(0, (S.wantedT || 0) - dt * 0.5); // she is better at disappearing
   } else if (prevW > 0) { hot = hot || { x: P.x, z: P.z, t: 45 }; Z.toast('Police are searching the area. Stay away from it.', 'warn'); }
-  if (hot) { hot.t -= dt; if (hot.t <= 0) hot = null; else if (w === 0 && hyp(hot.x - P.x, hot.z - P.z) < 40 && Math.random() < dt * 0.15) { Z.wanted(1); Z.toast('The police spotted you in the hot area.', 'warn'); hot = null; } }
+  if (hot) { hot.t -= dt; if (hot.t <= 0) hot = null; else if (w === 0 && hyp(hot.x - P.x, hot.z - P.z) < 40 && Math.random() < dt * 0.15) { Z.wanted(1, 'spotted'); Z.toast('The police spotted you in the hot area.', 'warn'); hot = null; } }
   prevW = S.wanted || 0; drawChips();
 }
 /* ============ stray dogs ============ */

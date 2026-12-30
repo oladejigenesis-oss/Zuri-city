@@ -4,12 +4,12 @@
 const T = THREE, { S, P } = Z;
 const seen = new WeakSet(); const oe = Z.enterCar;
 Z.enterCar = (c) => { const first = c && !seen.has(c) && c !== Z.starter; if (c) seen.add(c); oe(c);
-  if (first && S.inCar === c) { const seenBy = !Z.witness || Z.witness(window.__extras13 && window.__extras13.st && false ? 30 : (S.name === 'Lucia' ? 18 : 30)); if (!seenBy) { Z.toast('Nobody saw you take the car.', 'good'); return; } Z.carjackVictim && Z.carjackVictim(c); const wasTraffic = !c.parked && !c.__owned; const lvl = c.__stolenLvl || (wasTraffic ? 2 : 1); if (S.wanted < lvl) { S.wanted = lvl; S.wantedT = 40; Z.onWanted && Z.onWanted(); } Z.toast(wasTraffic ? 'You stole a moving car! The police are after you!' : 'Stolen car! Police are on the way!', 'warn'); Z.onLoud && Z.onLoud('crash'); P.noise = 100; } };
+  if (first && S.inCar === c) { const seenBy = !Z.witness || Z.witness(window.__extras13 && window.__extras13.st && false ? 30 : (S.name === 'Lucia' ? 18 : 30)); if (!seenBy) { Z.toast('Nobody saw you take the car.', 'good'); return; } Z.carjackVictim && Z.carjackVictim(c); const wasTraffic = !c.parked && !c.__owned; const lvl = c.__stolenLvl || (wasTraffic ? 2 : 1); if (S.wanted < lvl) { Z.wanted(lvl, 'carjack'); S.wantedT = 40; } Z.toast(S.wanted <= 0 ? 'Stolen car! Keep out of sight.' : wasTraffic ? 'You stole a moving car! The police are after you!' : 'Stolen car! Police are on the way!', 'warn'); Z.onLoud && Z.onLoud('crash'); P.noise = 100; } };
 let lastAmmo = null, lastW = null;
 function assist() { // forgiving aim: a shot hits whoever is near the crosshair line
   const cam = Z.camera; if (!cam) return; const d = new T.Vector3(); cam.getWorldDirection(d); const dl = Math.hypot(d.x, d.z) || 1; let best = null, bd = 1e9;
   for (const n of [...Z.npcs(), ...(Z.getCops ? Z.getCops() : [])]) { if (!n.g.visible || n.fall > 0) continue; const vx = n.x - P.x, vz = n.z - P.z, t = Math.hypot(vx, vz); if (t < 1.5 || t > 32) continue; const cs = (vx * d.x + vz * d.z) / (t * dl); if (cs < (S.name === 'Jason' ? 0.975 : 0.985)) continue; if (t < bd) { bd = t; best = n; } }
-  if (best) { best.fall = 3; Z.profile && Z.profile.bump(best.kind === 'npc' ? 3 : 0, 0); if (best.kind === 'npc' && S.wanted < 2 && (!Z.witness || Z.witness(30))) { S.wanted = 2; S.wantedT = 30; Z.onWanted && Z.onWanted(); } if (best.u) best.u.flinch = 1; }
+  if (best) { best.fall = 3; Z.profile && Z.profile.bump(best.kind === 'npc' ? 3 : 0, 0); if (best.kind === 'npc' && S.wanted < 2 && (!Z.witness || Z.witness(30))) { Z.wanted(2, 'punch'); } if (best.u) best.u.flinch = 1; }
 }
 let lit = false;
 const prev = Z.update;

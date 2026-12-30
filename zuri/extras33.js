@@ -86,7 +86,7 @@ function crashes(dt) {
       hitCd = 0.45; const power = Math.abs(rel); crashSound(power); pc.v *= 0.45; c.v = 0; c.__stun = 3 + power * 0.15; c.__honk = 0.8;
       hurtCar(pc, clamp((power - 3) * 2.4, 3, 42)); hurtCar(c, clamp((power - 3) * 2.8, 4, 55));
       try { Z.onHurt && power > 7 && Z.onHurt(power * 0.6); } catch { /* none */ }
-      if (power > 6 && wantedCd <= 0 && Z.witness && Z.witness(32)) { wantedCd = 25; Z.wanted(1); Z.toast('You hit a car in front of witnesses!', 'warn'); }
+      if (power > 6 && wantedCd <= 0 && Z.witness && Z.witness(32)) { wantedCd = 25; Z.wanted(1, 'bump'); Z.toast('You hit a car in front of witnesses!', 'warn'); }
     }
     Z.setCar(pc); Z.setCar(c);
   }

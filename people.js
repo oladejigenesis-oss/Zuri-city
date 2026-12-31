@@ -8,6 +8,7 @@ const lib = {};            // key -> { scene, bones:{humanoid:name}, vrm0 }
 let ready = false, failed = false;
 const lin = (hex) => new T.Color(hex).convertSRGBToLinear();
 const SKIN_REF = lin(0xf6cfb2);
+const XF0 = { joy: 0, sorrow: 0, angry: 0, surprised: 0, blinkHold: 0, mouthOpen: 0, round: 0 }; // face-expression channels (set by extras51)
 const TIEP = [-0.3, 0.39, -2.15, -1.68, 1.3, 0.5]; // left-arm pose for tying the hair (right side mirrors it)
 
 function loadOne(key, url, onProg) {
@@ -103,7 +104,7 @@ function make(o) {
   let gun = null; if (B.rightHand) { gun = new T.Group(); const gm = new T.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.8 }); const bd = new T.Mesh(new T.BoxGeometry(0.025, 0.04, 0.16), gm), gr = new T.Mesh(new T.BoxGeometry(0.022, 0.07, 0.03), gm); gr.position.set(0, -0.05, 0.05); bd.position.set(0, 0, -0.04); gun.add(bd, gr); gun.position.set(0, -0.03, 0); gun.visible = false; B.rightHand.add(gun); u.gun = gun; }
   let blink = 2 + Math.random() * 3, blinkV = 0, t0 = Math.random() * 10, jaw = 0, hipDropCur = 0;
   const hipsRest = B.hips ? B.hips.position.clone() : null;
-  const BL = src.blend || {}, ALIAS = { Fcl_EYE_Close: 'blink', Fcl_MTH_A: 'a', Fcl_MTH_I: 'i', Fcl_MTH_U: 'u', Fcl_MTH_E: 'e', Fcl_MTH_O: 'o', Fcl_ALL_Joy: 'joy', Fcl_ALL_Sorrow: 'sorrow', Fcl_ALL_Fun: 'fun', Fcl_ALL_Angry: 'angry' };
+  const BL = src.blend || {}, ALIAS = { Fcl_EYE_Close: 'blink', Fcl_MTH_A: 'a', Fcl_MTH_I: 'i', Fcl_MTH_U: 'u', Fcl_MTH_E: 'e', Fcl_MTH_O: 'o', Fcl_ALL_Joy: 'joy', Fcl_ALL_Sorrow: 'sorrow', Fcl_ALL_Fun: 'fun', Fcl_ALL_Angry: 'angry', Fcl_ALL_Surprised: 'surprised' };
   const morph = (name, v) => {
     const bs = BL[ALIAS[name] || String(name).toLowerCase()];
     if (bs) { for (const m of faceMeshes) { if (!m.morphTargetInfluences) continue; for (const b of bs) if (b.index < m.morphTargetInfluences.length) m.morphTargetInfluences[b.index] = v * b.weight; } return; }
@@ -181,11 +182,11 @@ function make(o) {
     // hair flows back and flutters when moving
     const wd = u.wind || 0; for (const h of hairBones) { const f = (1 + h.d * 0.7) * 0.08, ax = -(sp * 0.9) * f * 1.6 + Math.sin(t0 * 2 + h.ph) * 0.01 - wd * f * 0.9 * (0.65 + 0.35 * Math.sin(t0 * 1.7 + h.ph)), az = Math.sin(t0 * 9 + h.ph + h.d) * f * sp * 0.9 + Math.sin(t0 * (3 + wd * 3) + h.ph + h.d * 0.8) * f * wd * 0.55; qx.setFromAxisAngle(X, ax); qz.setFromAxisAngle(Z, az); h.b.quaternion.copy(qx).multiply(qz).multiply(h.q); }
     blink -= dt; if (blink < 0) { blinkV = 1; blink = (2.5 + Math.random() * 3.5) / (1 + (u.bright || 0) * 1.3 + ex * 0.8); } blinkV = Math.max(0, blinkV - dt * 7);
-    morph('Fcl_EYE_Close', Math.max(Math.sin(blinkV * Math.PI), u.eyesShut || 0, u.squint || 0)); morph('Fcl_ALL_Fun', (u.squint || 0) * 0.3);
-    jaw += (u.talk - jaw) * Math.min(1, dt * 14); lipUpdate(dt); if (u.vis) { morph('Fcl_MTH_A', u.vis.A); morph('Fcl_MTH_I', u.vis.I); morph('Fcl_MTH_U', u.vis.U); morph('Fcl_MTH_E', u.vis.E); morph('Fcl_MTH_O', u.vis.O); } else { morph('Fcl_MTH_A', ex > 0.05 ? ex * 0.2 * (0.5 + 0.5 * Math.sin(t0 * (4 + ex * 4))) : 0); morph('Fcl_MTH_I', 0); morph('Fcl_MTH_U', 0); morph('Fcl_MTH_E', 0); morph('Fcl_MTH_O', 0); }
-    morph('Fcl_ALL_Joy', u.mood > 0 ? u.mood : 0); morph('Fcl_ALL_Sorrow', u.mood < 0 ? -u.mood : 0);
+    const xf = u.xf || XF0; morph('Fcl_EYE_Close', Math.max(Math.sin(blinkV * Math.PI), u.eyesShut || 0, u.squint || 0, xf.blinkHold)); morph('Fcl_ALL_Fun', (u.squint || 0) * 0.3);
+    jaw += (u.talk - jaw) * Math.min(1, dt * 14); lipUpdate(dt); if (u.vis) { morph('Fcl_MTH_A', Math.max(u.vis.A, xf.mouthOpen * 0.5)); morph('Fcl_MTH_I', u.vis.I); morph('Fcl_MTH_U', u.vis.U); morph('Fcl_MTH_E', u.vis.E); morph('Fcl_MTH_O', Math.max(u.vis.O, xf.round * 0.6)); } else { morph('Fcl_MTH_A', Math.max(xf.mouthOpen * 0.5, ex > 0.05 ? ex * 0.2 * (0.5 + 0.5 * Math.sin(t0 * (4 + ex * 4))) : 0)); morph('Fcl_MTH_I', 0); morph('Fcl_MTH_U', 0); morph('Fcl_MTH_E', 0); morph('Fcl_MTH_O', xf.round * 0.6); }
+    morph('Fcl_ALL_Joy', Math.max(u.mood > 0 ? u.mood : 0, xf.joy)); morph('Fcl_ALL_Sorrow', Math.max(u.mood < 0 ? -u.mood : 0, xf.sorrow)); morph('Fcl_ALL_Angry', xf.angry); morph('Fcl_ALL_Surprised', xf.surprised);
   };
-  u.morph = morph; u.sync(0.016);
+  u.morph = morph; u.blendKeys = Object.keys(BL); u.sync(0.016);
   root.userData = u; root.scale.setScalar(sc);
   return root;
 }

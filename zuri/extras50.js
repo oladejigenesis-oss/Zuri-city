@@ -198,17 +198,21 @@ function realHolder(ent, head) {
 // shader of this one man's own head material (so no other man changes); the style's own scalp then fills the head. "Natural" turns the cut off.
 const STRIP = { up: 0.072, backZ: -0.115, backY: 0.028 }; // metres from the eyes (head-bone space)
 function headMat(ent) { const root = ent.__real && ent.__real.root; if (!root) return null; let m = null; root.traverse((o) => { if (o.isSkinnedMesh && /^avatarhead$/i.test(o.name)) m = o; }); return m && [].concat(m.material)[0]; }
-function installCut(mat) { // (re)install on top of whatever other effects (rim light etc.) are on this material
-  if (mat.onBeforeCompile && mat.onBeforeCompile.__j50) return; const U = mat.userData.__cut;
-  const old = mat.onBeforeCompile, oldKeyFn = mat.customProgramCacheKey && mat.customProgramCacheKey.__j50 ? mat.userData.__oldKey : mat.customProgramCacheKey; mat.userData.__oldKey = oldKeyFn;
-  const fn = (sh, rr) => {
-    if (old) { try { old.call(mat, sh, rr); } catch { /* none */ } }
+// shared helper (also used by extras51): stack several shader patches on one material without wrappers fighting each other
+window.__zuriFx = window.__zuriFx || { install(mat, id, patch) {
+  const cur = mat.onBeforeCompile; if (cur && cur.__has && cur.__has[id]) return;
+  if (!cur || !cur.__has) mat.userData.__ckBase = mat.customProgramCacheKey && !mat.customProgramCacheKey.__fx ? mat.customProgramCacheKey : null;
+  const old = cur, fn = (sh, rr) => { if (old) { try { old.call(mat, sh, rr); } catch { /* none */ } } patch(sh); };
+  fn.__has = Object.assign({}, (old && old.__has) || {}, { [id]: true }); mat.onBeforeCompile = fn;
+  const ck = () => (mat.userData.__ckBase ? mat.userData.__ckBase.call(mat) : '') + Object.keys(fn.__has).join('+'); ck.__fx = true; mat.customProgramCacheKey = ck; mat.needsUpdate = true;
+} };
+function installCut(mat) {
+  const U = mat.userData.__cut;
+  window.__zuriFx.install(mat, 'j50', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHP;uniform mat4 uHI;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvHP=(uHI*modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHP;uniform vec3 uHE;uniform float uHOn;').replace('void main() {', 'void main() {\n if(uHOn>0.5){vec3 d=vHP-uHE; if(d.y>' + ((window.__STRIP50 || STRIP).up).toFixed(3) + '||(d.y>' + STRIP.backY.toFixed(3) + '&&d.z<' + STRIP.backZ.toFixed(3) + ')) discard;}');
-  };
-  fn.__j50 = true; mat.onBeforeCompile = fn;
-  const ck = () => (oldKeyFn ? oldKeyFn.call(mat) : '') + 'jasonhaircut'; ck.__j50 = true; mat.customProgramCacheKey = ck; mat.needsUpdate = true;
+  });
 }
 function stripHead(ent, head, on) {
   const mat = headMat(ent); if (!mat || !head) return;

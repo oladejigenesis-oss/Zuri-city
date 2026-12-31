@@ -8,6 +8,7 @@ const lib = {};            // key -> { scene, bones:{humanoid:name}, vrm0 }
 let ready = false, failed = false;
 const lin = (hex) => new T.Color(hex).convertSRGBToLinear();
 const SKIN_REF = lin(0xf6cfb2);
+const TIEP = [-0.3, 0.39, -2.15, -1.68, 1.3, 0.5]; // left-arm pose for tying the hair (right side mirrors it)
 
 function loadOne(key, url, onProg) {
   return new Promise((resolve, reject) => {
@@ -150,6 +151,7 @@ function make(o) {
         rot('leftLowerArm', a * -0.7, 0, 0.12 + a * 0.2); rot('rightLowerArm', 0, 0, -0.12);
       }
       if (u.wipe > 0.01 && !(u.aim > 0.05) && P === 'stand') { const w = u.wipe, sw = Math.sin(t0 * 13) * 0.14 * w; rot('rightUpperArm', -2.6 * w, 0, -1.12 * (1 - w) - 2.0 * w + sw); rot('rightLowerArm', -2.25 * w, -1.6 * w, -0.12 + sw * 0.5); } // elbow up, hand to the forehead (found by measuring the hand-to-forehead distance)
+      if (u.tie > 0.01 && !(u.aim > 0.05) && P === 'stand') { const w = u.tie, q = u.tieP || TIEP, sw = Math.sin(t0 * 10) * 0.05 * w; rot('leftUpperArm', q[0] * w, q[1] * w, 1.12 * (1 - w) + q[2] * w); rot('leftLowerArm', q[3] * w, q[4] * w + sw, 0.12 * (1 - w) + q[5] * w); rot('rightUpperArm', q[0] * w, -q[1] * w, -1.12 * (1 - w) - q[2] * w); rot('rightLowerArm', q[3] * w, -q[4] * w - sw, -0.12 * (1 - w) - q[5] * w); } // both hands up behind the head: tying the hair
       rot('spine', br, 0, 0); rot('chest', br * 1.5, 0, 0); rot('neck', u.wipe > 0.01 ? -0.18 * u.wipe : 0, u.head.rotation.y * 0.5, 0); rot('head', u.wipe > 0.01 ? -0.12 * u.wipe : 0, u.head.rotation.y * 0.5, 0);
       if (P === 'crouch' || P === 'land') {
         // knees bent, back leaning forward; a landing is the same squat that eases back up

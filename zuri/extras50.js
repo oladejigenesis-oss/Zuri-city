@@ -225,6 +225,11 @@ function cutUpdate(ent, head) {
   head.updateWorldMatrix(true, false); const p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3(); head.matrixWorld.decompose(p, q, sc);
   U.uHI.value.compose(p, q, new T.Vector3(1, 1, 1)).invert(); U.uHE.value.copy(le.getWorldPosition(new T.Vector3()).add(re.getWorldPosition(new T.Vector3())).multiplyScalar(0.5)).applyMatrix4(U.uHI.value);
 }
+// for other modules (caps, glasses): fresh empty groups in VRM head-local space, on the anime head and (if shown) the real head. Caller removes them.
+function headHolders(ent) {
+  const out = [], u = ent.g.userData; if (u && u.B && u.B.head) { const g = new T.Group(); u.B.head.add(g); out.push(g); }
+  const rh = ent.__real && realHead(ent); if (rh) { const h = realHolder(ent, rh); if (h) { rh.add(h); out.push(h); } } return out;
+}
 function apply(name, ent) {
   let rec = recs[name]; if (!rec) rec = recs[name] = { name, mats: [], holders: [], gs: [], U: { uSw: { value: new T.Vector4() }, uT: { value: 0 } }, sw: { x: 0, z: 0, fl: 0, dr: 0 }, px: 0, pz: 0, tieS: 0, tieT: 0, busyT: 0, lastBusy: false };
   const sv = save[name], style = rec.temp || sv.style, rh = realHead(ent), sig = style + '|' + sv.col + '|' + sv.gcol;
@@ -349,5 +354,5 @@ function act(a, v) {
 }
 const open = () => { who = null; };
 
-window.__extras50 = { STYLES, save, recs, screen, act, open, setStyle, setColour, build, apply, busyNow, price: COLOR_PRICE, get who() { return who || me(); } };
+window.__extras50 = { headHolders, entOf, STYLES, save, recs, screen, act, open, setStyle, setColour, build, apply, busyNow, price: COLOR_PRICE, get who() { return who || me(); } };
 })();

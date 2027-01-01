@@ -20,6 +20,7 @@ Z.travel = go;
 /* ---------- auto start after a trip */
 let trip = null; try { const t = JSON.parse(localStorage.getItem('zuri_trip') || 'null'); if (t && Date.now() - t.t < 60000) trip = t; localStorage.removeItem('zuri_trip'); } catch { /* none */ }
 if (trip) {
+  window.__zuriTrip = true;
   const mute = Z.say; Z.say = function (v, t, a, n) { if (v === 'friend' && !started) return; return mute.apply(this, arguments); };
   const iv = setInterval(() => {
     const sb = document.querySelector('#startBtn'), st = document.querySelector('#start');

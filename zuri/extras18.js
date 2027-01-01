@@ -62,6 +62,7 @@ function talkMenu(n) {
     ['Taunt', () => taunt(n)],
     ['Provoke', () => { say(n, tr.t === 'coward' ? 'Please, no! Leave me alone!' : 'You want to fight? Come on then!'); bump(2, 0); startFight(n); }],
   ];
+  try { const xo = window.__npc53 && window.__npc53.opts(n); if (xo && xo.length) opts.splice(1, 0, ...xo); } catch { /* none */ }
   if (armed) opts.splice(2, 0, ['Rob', () => rob(n)]);
   menu((L.name || 'Local') + ' (' + tr.t + ')', opts, n);
 }

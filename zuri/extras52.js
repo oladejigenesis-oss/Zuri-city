@@ -24,7 +24,7 @@ const CAT = {
   chain: [['ch1', 'Silver chain', 80, 0xd0d4da, 'thin'], ['ch2', 'Gold chain', 350, 0xd4af37, 'thick'], ['ch3', 'Gold chain + pendant', 900, 0xd4af37, 'pend']],
   bag: [['bg1', 'Backpack', 45, 0x2b3a5c, 'pack'], ['bg2', 'Side bag', 60, 0x5a3a22, 'side'], ['bg3', 'Leather handbag', 160, 0x8a1f1f, 'hand']],
 };
-const item = (slot, id) => (CAT[slot] || []).find((c) => c[0] === id);
+const item = (slot, id) => (Array.isArray(id) ? id : (CAT[slot] || []).find((c) => c[0] === id));
 // extra trousers go into the existing Zuri Fashion list (extras43)
 try { const CL = E43() && E43().CLOTHES; if (CL && !CL.some((c) => c[0] === 'b7')) CL.push(['b7', 'bottom', 'Black leather trousers', 320, 0x111111, 'Boutique'], ['b8', 'bottom', 'Ankara trousers', 130, 0xd8842b, 'Boutique'], ['b9', 'bottom', 'Joggers', 35, 0x555a66, 'Budget']); } catch { /* none */ }
 
@@ -111,7 +111,7 @@ function skirtGroup(c) {
 /* ---------------- mounting on bones (pose-proof via bone inverse-bind matrices) ---------------- */
 const KEYS = {
   hips: ['hips', 'Hips'], chest: ['chest', 'Spine2'], neck: ['neck', 'Neck'], lArm: ['leftLowerArm', 'LeftForeArm'], lHand: ['leftHand', 'LeftHand'],
-  lLeg: ['leftLowerLeg', 'LeftLeg'], rLeg: ['rightLowerLeg', 'RightLeg'], lFoot: ['leftFoot', 'LeftFoot'], rFoot: ['rightFoot', 'RightFoot'], lToe: [null, 'LeftToeBase'], rToe: [null, 'RightToeBase'], lUp: ['leftUpperLeg', 'LeftUpLeg'], rUp: ['rightUpperLeg', 'RightUpLeg'],
+  lLeg: ['leftLowerLeg', 'LeftLeg'], rLeg: ['rightLowerLeg', 'RightLeg'], lFoot: ['leftFoot', 'LeftFoot'], rFoot: ['rightFoot', 'RightFoot'], lToe: [null, 'LeftToeBase'], rToe: [null, 'RightToeBase'], lUp: ['leftUpperLeg', 'LeftUpLeg'], rUp: ['rightUpperLeg', 'RightUpLeg'], rHand: ['rightHand', 'RightHand'], rArm: ['rightLowerArm', 'RightForeArm'], rUpArm: ['rightUpperArm', 'RightArm'],
 };
 function makeRig(ent, real) {
   const u = ent.g.userData, root = real ? ent.__real && ent.__real.root : u.inner; if (!root) return null;
@@ -142,9 +142,9 @@ const shoeMats = (ent, real) => {
   const out = []; if (real) { const r = ent.__real && ent.__real.root; if (r) r.traverse((o) => { if (o.isMesh && /shoe/i.test(o.name)) out.push(o); }); } else { const m = ent.g.userData.mats; (m && m.shoe || []).forEach((x) => out.push(x)); } return out;
 };
 function clearRec(rec) { for (const w of rec.ws) if (w.parent) w.parent.remove(w); for (const g of rec.heads) if (g.parent) g.parent.remove(g); rec.ws = []; rec.heads = []; rec.undo.forEach((f) => { try { f(); } catch { /* none */ } }); rec.undo = []; }
-function build(name, ent) {
+function build(name, ent, curArg) {
   const rec = ents[name] = ents[name] || { ws: [], heads: [], undo: [], sig: '' }; clearRec(rec); rec.ent = ent;
-  const cur = rec0(name).cur, u = ent.g.userData;
+  const cur = curArg || rec0(name).cur, u = ent.g.userData; const NPCB = !!curArg;
   const rigs = [makeRig(ent, false), ent.__real ? makeRig(ent, true) : null].filter(Boolean);
   const X = new T.Vector3(1, 0, 0);
   // head: cap + glasses
@@ -191,10 +191,10 @@ function build(name, ent) {
       }
     }
   }
-  rec.sig = sigOf(name, ent);
+  rec.sig = sigOf(name, ent, curArg);
 }
 function mountRaw(rig, key, a, group, q) { const b = rig.bone(key); if (!b) return null; const U = 1 / scaleOf(rig, b); const w = new T.Group(); w.matrixAutoUpdate = false; w.matrix.copy(rig.inv(b)).multiply(new T.Matrix4().compose(a, q || new T.Quaternion(), new T.Vector3(U, U, U))); w.add(group); b.add(w); return w; }
-const sigOf = (name, ent) => JSON.stringify(rec0(name).cur) + '|' + (ent.__real ? ent.__real.root.uuid : '') + '|' + ent.g.userData.inner.uuid + '|' + (LITE() ? 'l' : 'd');
+const sigOf = (name, ent, cur) => JSON.stringify(cur || rec0(name).cur) + '|' + (ent.__real ? ent.__real.root.uuid : '') + '|' + ent.g.userData.inner.uuid + '|' + (LITE() ? 'l' : 'd');
 
 /* ---------------- cloth: texture, creases, wet (real bodies only) ---------------- */
 const fabOf = (nm) => (/leather/i.test(nm) ? 'leather' : /jeans|denim/i.test(nm) ? 'denim' : /ankara|agbada|fila/i.test(nm) ? 'ankara' : '');
@@ -293,5 +293,5 @@ Z.update = (dt) => {
   }
 };
 
-window.__extras52 = { CAT, SLOTS, save, body, act, build, entOf, wearOut, snap, fullSig, get crimeSig() { return crimeSig; }, wetS, ents, rig: makeRig };
+window.__extras52 = { lib: { capGroup, glassesGroup, watchGroup, chainGroup, bagGroup, skirtGroup, mount, mountRaw, makeRig, wsOf, off, scaleOf, fabric, clothMats, creases, clearRec, ents, build, sigOf, MAT, mesh }, CAT, SLOTS, save, body, act, build, entOf, wearOut, snap, fullSig, get crimeSig() { return crimeSig; }, wetS, ents, rig: makeRig };
 })();

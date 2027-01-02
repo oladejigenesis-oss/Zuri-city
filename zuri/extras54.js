@@ -80,6 +80,7 @@ async function scene(replay) {
   if (hud) hud.hidden = true; if (tch) tch.hidden = true; if (fh) fh.hidden = true;
   veil.style.transition = 'none'; veil.style.opacity = '1';
   const enterP = E.enter(door); S.mode = 'cut'; CP && CP.cutOn(); await enterP; Z.frozen = true; chk();
+  if (!E.H || !E.duoFig) { abort = true; throw SKIP; }
   const H = E.H, duo = E.duoFig, me = P.a;
   S.hour = 6.4; S.hp = Math.min(S.hp || 100, 72); lights(false); try { H.tvOn = false; } catch { /* none */ }
   duo.place(BX - 8.0, -2.6, 0); duo.y = Y0; duo.sync(); duo.g.visible = true; duo.phase = duo.phase || 0;
@@ -154,7 +155,7 @@ async function scene(replay) {
 }
 
 async function run(replay) {
-  if (running) return; running = true; abort = false;
+  if (running) return; if (S.mode !== 'play' || Z.frozen || S.interior || S.inCar) return; running = true; abort = false;
   try { await scene(replay); } catch (e) { if (e !== SKIP) { try { console.error(e); } catch { /* none */ } } }
   await finish(abort);
 }

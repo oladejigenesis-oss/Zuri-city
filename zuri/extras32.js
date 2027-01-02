@@ -98,7 +98,7 @@ Z.update = (dt) => {
 window.__menuAdd = window.__menuAdd || [];
 window.__menuAdd.push((el, draw, btn) => {
   const wrap = document.createElement('div'); wrap.innerHTML = '<div style="margin:12px 0 4px">Weather</div><div style="display:flex;gap:5px;flex-wrap:wrap"></div>';
-  const row = wrap.lastChild; [['auto', 'Auto'], ['clear', 'Clear'], ['cloudy', 'Cloudy'], ['rain', 'Rain'], ['storm', 'Storm']].forEach(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.style.cssText = 'flex:1;min-width:58px;padding:11px 6px;border:0;border-radius:10px;color:#fff;font:700 14px system-ui;background:' + (W.mode === k ? '#c8102e' : '#2a3246'); b.onclick = () => { setMode(k); draw(); }; row.appendChild(b); });
+  const row = wrap.lastChild; [['auto', 'Auto'], ['clear', 'Sunny'], ['cloudy', 'Cloudy'], ['rain', 'Rain'], ['storm', 'Storm']].forEach(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.style.cssText = 'flex:1;min-width:58px;padding:11px 6px;border:0;border-radius:10px;color:#fff;font:700 14px system-ui;background:' + (W.mode === k ? '#c8102e' : '#2a3246'); b.onclick = () => { setMode(k); draw(); }; row.appendChild(b); });
   el.appendChild(wrap);
 });
 window.__weather = { W, rainTarget: () => (S.interior ? 0 : W.rain), wetness: () => W.wet, set: (s, instant) => { W.mode = s === 'auto' ? 'auto' : s; if (s !== 'auto') setState(s, !!instant); }, lightning, thunder, post, get state() { return W.state; } };
